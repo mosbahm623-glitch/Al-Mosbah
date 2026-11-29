@@ -120,7 +120,7 @@ export default function DraftCard({ draft: d, data, busy, error, duplicate, onCh
         )}
         {d.question && <p className="msg span-2">{d.question}</p>}
         {duplicate && <p className="msg msg-error span-2">خلي بالك: فيه قيد بنفس المبلغ والتاريخ متسجل قبل كده.</p>}
-        {missing.length > 0 && <p className="msg span-2 muted">ناقص: {missing.join('، ')}</p>}
+        {missing.length > 0 && <p className="msg msg-error span-2">عشان تحفظ، ناقص: {missing.join('، ')}</p>}
         {error && <p className="msg msg-error span-2">{error}</p>}
         <div className="dialog-actions span-2">
           {data && (
@@ -129,7 +129,7 @@ export default function DraftCard({ draft: d, data, busy, error, duplicate, onCh
             </button>
           )}
           <button type="button" className="btn btn-ghost" onClick={onRemove}>
-            شيل
+            حذف
           </button>
         </div>
       </fieldset>

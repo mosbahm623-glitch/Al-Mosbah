@@ -203,6 +203,7 @@
   }
   .btn-danger {
     background: linear-gradient(135deg, #d9534a, var(--err));
+    color: #fff;
   }
   input,
   select,

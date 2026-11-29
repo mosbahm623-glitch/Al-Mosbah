@@ -7,8 +7,10 @@ import { useAsync } from '../../lib/core/useAsync'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
 import { fetchVoiceData, saveDraft, type VoiceData } from '../../lib/voice/data'
 import { toDrafts, type Draft } from '../../lib/voice/drafts'
+import { describeCall } from '../../lib/voice/diag'
 import { toReport, type VoiceReport } from '../../lib/voice/report'
 import { useLive } from '../../lib/voice/useLive'
+import CallStatus from './CallStatus'
 import DraftCard from './DraftCard'
 import ReportOffer from './ReportOffer'
 import { useDuplicates } from './useDuplicates'
@@ -106,6 +108,7 @@ export default function VoiceEntry() {
           سامعك، اتكلم. وبعد ما تخلص اقفل المكالمة وراجع الكروت.{call.heard && ` «${call.heard}»`}
         </p>
       )}
+      {call.state === 'on' && <CallStatus {...describeCall(call.stats, call.stats.at)} />}
       {data.failed && <p className="msg msg-error">مقدرناش نحمّل القوايم، جرّب تاني</p>}
       {error && <p className="msg msg-error">{error}</p>}
       {reply && (

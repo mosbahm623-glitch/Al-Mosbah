@@ -201,4 +201,8 @@ test('the older model can be picked by hand', async ({ page }) => {
   await page.getByRole('button', { name: 'مكالمة بالموديل القديم' }).click()
   await expect(page.getByText(/سامعك/)).toBeVisible()
   expect(asked).toEqual([true])
+  // the fake microphone beeps: the status shows sound leaving, and no answer from Google
+  await expect(page.getByText(/اتبعت: [1-9]/)).toBeVisible()
+  await expect(page.getByText('جوجل: لسه ما ردتش')).toBeVisible()
+  await page.screenshot({ path: 'test-results/voice-status.png' })
 })

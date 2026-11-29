@@ -48,6 +48,14 @@ export default function VoiceEntry() {
     setError,
   )
   const calling = call.state !== 'off'
+  function dial(older: boolean) {
+    if (!data.data) return
+    setError(null)
+    setReply('')
+    setReport(null)
+    beforeCall.current = drafts
+    void call.start(todayISO(), data.data, older)
+  }
   const remove = (id: string) => setDrafts((list) => list.filter((d) => d.id !== id))
 
   async function save(draft: Draft) {
@@ -75,20 +83,23 @@ export default function VoiceEntry() {
         <button
           type="button"
           className={calling ? 'btn btn-danger' : 'btn'}
-          onClick={() => {
-            if (calling) return call.stop()
-            if (!data.data) return
-            setError(null)
-            setReply('')
-            setReport(null)
-            beforeCall.current = drafts
-            void call.start(todayISO(), data.data)
-          }}
+          onClick={() => (calling ? call.stop() : dial(false))}
           disabled={!data.data || saving !== null}
         >
           {calling ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}
           {call.state === 'connecting' ? 'بيتصل...' : calling ? 'إنهاء المكالمة' : 'مكالمة لحظية'}
         </button>
+        {!calling && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => dial(true)}
+            disabled={!data.data || saving !== null}
+          >
+            <Phone size={20} aria-hidden="true" />
+            مكالمة بالموديل القديم
+          </button>
+        )}
       </div>
       {call.state === 'on' && (
         <p className="msg" role="status">

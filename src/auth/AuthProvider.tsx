@@ -17,6 +17,8 @@ export type Profile = {
   can_edit_entries: boolean
   can_delete_entries: boolean
   can_edit_approved: boolean
+  /** the admin opened voice entry for this account (the admin always has it) */
+  voice_enabled?: boolean
   /** the admin set a temporary password: the user must choose his own on first login */
   must_change_password: boolean
 }
@@ -33,6 +35,8 @@ type AuthState = {
   isOwner: boolean
   /** admin or owner: full access to every page and to managing users */
   isStaff: boolean
+  /** may open voice entry: the admin, and whoever he switched it on for */
+  canVoice: boolean
   /** may edit his own entries (staff always can; the admin switches it per user) */
   canEditOwn: boolean
   /** may delete his own entries (staff always can; the admin switches it per user) */
@@ -96,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         supabase
           .from('profiles')
           .select(
-            'id, full_name, role, is_active, can_edit_entries, can_delete_entries, can_edit_approved, must_change_password',
+            'id, full_name, role, is_active, can_edit_entries, can_delete_entries, can_edit_approved, must_change_password, voice_enabled',
           )
           .eq('id', userId)
           .maybeSingle(),
@@ -223,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: profile?.role === 'admin',
       isOwner: profile?.role === 'owner',
       isStaff: staff,
+      canVoice: profile?.role === 'admin' || profile?.voice_enabled === true,
       canEditOwn: staff || profile?.can_edit_entries !== false,
       canDeleteOwn: staff || profile?.can_delete_entries !== false,
       canTouch: (status) => {

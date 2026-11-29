@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../supabase', () => ({ supabase: {} }))
 
 import { contextOf, hintsOf } from '../voice/data'
-import { missingOf, toDrafts, toHeard, type Lists } from '../voice/drafts'
+import { asCustodyExpense, missingOf, toDrafts, toHeard, type Lists } from '../voice/drafts'
 import { toReport } from '../voice/report'
 
 const lists: Lists = {
@@ -82,7 +82,9 @@ describe('voice drafts', () => {
 
 describe('voice context', () => {
   it('sends names only', () => {
-    expect(JSON.stringify(contextOf({ ...lists, history: [], owner: false }))).not.toMatch(/p1|b1|a1|k1|c1|i1/)
+    expect(JSON.stringify(contextOf({ ...lists, history: [], owner: false, custodyOnly: false }))).not.toMatch(
+      /p1|b1|a1|k1|c1|i1/,
+    )
   })
 
   it('keeps the newest hint of each statement', () => {
@@ -120,5 +122,22 @@ describe('reports by voice', () => {
   it('offers nothing for an unknown name or kind', () => {
     expect(toReport({ kind: 'bank', name: 'x' }, lists).preset).toBeNull()
     expect(toReport({ kind: 'salary' }, lists).preset).toBeNull()
+  })
+})
+
+describe("an ordinary user's cards", () => {
+  const [heard] = toDrafts([{ type: 'income', amount: 100, bank: 'CIB' }], null, [], '2026-11-29')
+
+  it('are custody expenses with no bank, and his only custody is filled in', () => {
+    const only = asCustodyExpense(heard, [{ id: '1', name: 'أحمد' }])
+    expect(only).toMatchObject({ type: 'custody_expense', bank: '', custody: 'أحمد' })
+  })
+
+  it('leave the custody to be picked when he has more than one', () => {
+    const two = [
+      { id: '1', name: 'أحمد' },
+      { id: '2', name: 'علي' },
+    ]
+    expect(asCustodyExpense(heard, two).custody).toBe('')
   })
 })

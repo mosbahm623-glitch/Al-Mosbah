@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import Segmented from '../../components/Segmented'
+import VoiceSwitch from './VoiceSwitch'
 import { useAuth } from '../../auth/AuthProvider'
 import { LEVEL_LABEL, MODULES, type Level, type Module } from '../../lib/users/permissions'
 import { TYPE_LABEL, type ProjectType } from '../../lib/core/format'
@@ -13,6 +14,7 @@ import {
   resetUserPassword,
   setEntryRights,
   setProjectTypes,
+  setVoiceEnabled,
   updateRole,
   type AdvanceOption,
   type ProjectOption,
@@ -51,6 +53,7 @@ export default function UserDialog({ user, advances, banks, projects, isSelf, on
   const [canEditOwn, setCanEditOwn] = useState(user.can_edit_entries)
   const [canDeleteOwn, setCanDeleteOwn] = useState(user.can_delete_entries)
   const [canEditApproved, setCanEditApproved] = useState(user.can_edit_approved)
+  const [voice, setVoice] = useState(Boolean(user.voice_enabled))
   const [types, setTypes] = useState<ProjectType[]>(user.project_types)
   const [advanceIds, setAdvanceIds] = useState<string[]>(user.advanceIds)
   const [bankIds, setBankIds] = useState<string[]>(user.bankIds)
@@ -92,6 +95,13 @@ export default function UserDialog({ user, advances, banks, projects, isSelf, on
       if (err) {
         setSaving(false)
         return setError('صلاحيات القيود ما اتحفظتش، جرّب تاني')
+      }
+    }
+    if (isAdmin && role !== 'admin' && voice !== Boolean(user.voice_enabled)) {
+      const { error: err } = await setVoiceEnabled(user.id, voice)
+      if (err) {
+        setSaving(false)
+        return setError('مفتاح التسجيل بالصوت ما اتحفظش، جرّب تاني')
       }
     }
     if (role !== 'admin' && [...types].sort().join() !== [...user.project_types].sort().join()) {
@@ -143,6 +153,8 @@ export default function UserDialog({ user, advances, banks, projects, isSelf, on
           الحساب مفعّل
         </label>
         {isSelf && <p className="muted small">مينفعش تغيّر دورك أو توقف حسابك بنفسك.</p>}
+
+        {isAdmin && role !== 'admin' && <VoiceSwitch role={role} on={voice} onChange={setVoice} />}
 
         {role !== 'admin' && (
           <div className="perm-block">

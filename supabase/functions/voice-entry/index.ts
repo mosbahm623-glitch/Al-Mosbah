@@ -52,8 +52,13 @@ Deno.serve(async (req) => {
     callerId = ''
   }
   if (!callerId) return reply({ error: 'unauthorized' }, 401)
-  const { data: me } = await caller.from('profiles').select('role,is_active').eq('id', callerId).maybeSingle()
-  if (!me || !['admin', 'owner'].includes(me.role) || !me.is_active) return reply({ error: 'forbidden' }, 403)
+  const { data: me } = await caller
+    .from('profiles')
+    .select('role,is_active,voice_enabled')
+    .eq('id', callerId)
+    .maybeSingle()
+  // the admin always; anyone else only when the admin switched it on for him
+  if (!me || !me.is_active || !(me.role === 'admin' || me.voice_enabled)) return reply({ error: 'forbidden' }, 403)
 
   const key = Deno.env.get('GEMINI_API_KEY')
   if (!key) return reply({ error: 'no_key' }, 503)
@@ -70,10 +75,11 @@ Deno.serve(async (req) => {
     const model = body.fallback ? OLD_MODEL : Deno.env.get('GEMINI_LIVE_MODEL') || 'gemini-3.8-live'
     const context = (live ? body.context : DEMO_CONTEXT) as object
     if (JSON.stringify(context ?? null).length > MAX_CONTEXT) return reply({ error: 'too_long' }, 413)
-    const session = await liveToken(model, key, body.today!, context)
+    const session = await liveToken(model, key, body.today!, context, me.role === 'user')
     if (session.error) return reply(session, session.error === 'quota' ? 429 : 502)
     return reply({ ...session, demo: !live })
   }
+  if (me.role === 'user') return reply({ error: 'forbidden' }, 403)
   if (typeof body.audio !== 'string' || !body.audio) return reply({ error: 'bad_request' }, 400)
   if (body.audio.length > MAX_AUDIO) return reply({ error: 'too_long' }, 413)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(body.today ?? '')) return reply({ error: 'bad_request' }, 400)

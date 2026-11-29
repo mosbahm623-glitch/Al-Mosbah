@@ -72,6 +72,14 @@ export const needsCustody = (t: DraftType) => t === 'custody_expense' || t === '
 export const needsProof = (t: DraftType, owner: boolean) =>
   t !== 'custody_payment' && (owner || t === 'custody_expense')
 
+/** An ordinary user's cards are custody expenses, whatever was heard; his only custody is filled in. */
+export const asCustodyExpense = (d: Draft, custodies: Named[]): Draft => ({
+  ...d,
+  type: 'custody_expense',
+  bank: '',
+  custody: d.custody || (custodies.length === 1 ? custodies[0].name : ''),
+})
+
 /**
  * Turns what was heard into cards. With `lists` null (trial mode: the names are invented) they are shown as heard.
  * A card that already exists (same ref) keeps its id and the photos picked on it.

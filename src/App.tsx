@@ -38,7 +38,7 @@ import { keepsAlive, useOpenPaths } from './layout/useTabs'
 import { shareTokenOf } from './lib/projects/shares'
 
 function Content({ route }: { route: string }) {
-  const { isAdmin, isStaff, isOwner, can } = useAuth()
+  const { isAdmin, isStaff, isOwner, canVoice, can } = useAuth()
   const item = ALL_ITEMS.find((i) => i.path === route)
   const section = route.split('/')[0]
   const sectionItem = ALL_ITEMS.find((i) => i.path === section)
@@ -56,7 +56,7 @@ function Content({ route }: { route: string }) {
   if (route === 'reports' || route === 'reports/journal') return <Reports />
   if (route === 'recent') return <Recent />
   if (route === 'search') return <Search />
-  if (route === 'voice-entry') return <VoiceEntry />
+  if (route === 'voice-entry') return canVoice ? <VoiceEntry /> : <ComingSoon title="الصفحة مش موجودة" />
   if (route === 'bulk-invoices') return <BulkInvoices />
   if (route === 'merge-contractors') return <MergeContractorNames />
   if (route === 'merge-categories') return <MergeCategoryNames />

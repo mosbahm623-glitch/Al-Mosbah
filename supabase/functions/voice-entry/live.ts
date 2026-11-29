@@ -8,6 +8,9 @@ const CALL = `
 أول ما تفهم قيد أو تعديل أو إجابة، نادي set_drafts بالقايمة كاملة، وبعدها اسأل بصوتك عن أول حاجة ناقصة.
 انت مبتحفظش أي حاجة: متقولش إن القيد اتسجل أو اتحفظ. لما القيد يكمل قوله يقفل المكالمة ويراجع الكارت ويدوس حفظ.`
 
+const CUSTODY_ONLY = `
+المستخدم ده صاحب عهدة: جهّز قيود custody_expense بس. أي نوع تاني أو تقرير قول «مش متاح لحسابك».`
+
 const REPORT_CALL = `
 لطلب تقرير نادي open_report، وقوله يدوس زرار فتح التقرير اللي ظهر على الشاشة.`
 
@@ -22,8 +25,9 @@ export const OLD_MODEL = 'gemini-3.1-flash-live-preview'
 /** How long a silence ends the person's turn (Google's own default is about 800ms, and under 500 cuts sentences). */
 const SILENCE_MS = 500
 
-function tokenRequest(model: string, today: string, context: object) {
-  const text = `${INSTRUCTIONS}\n${CALL}${REPORT_CALL}\nالبيانات:\n${JSON.stringify({ today, ...context })}`
+function tokenRequest(model: string, today: string, context: object, custodyOnly: boolean) {
+  const rules = custodyOnly ? CUSTODY_ONLY : REPORT_CALL
+  const text = `${INSTRUCTIONS}\n${CALL}${rules}\nالبيانات:\n${JSON.stringify({ today, ...context })}`
   // newer models call functions without waiting unless told to; the app answers them one at a time
   const behavior = model === OLD_MODEL ? {} : { behavior: 'BLOCKING' }
   return {
@@ -53,11 +57,11 @@ function tokenRequest(model: string, today: string, context: object) {
   }
 }
 
-export async function liveToken(model: string, key: string, today: string, context: object) {
+export async function liveToken(model: string, key: string, today: string, context: object, custodyOnly = false) {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(tokenRequest(model, today, context)),
+    body: JSON.stringify(tokenRequest(model, today, context, custodyOnly)),
     signal: AbortSignal.timeout(15_000),
   }).catch((e) => {
     console.error('gemini live token', 'no answer', String(e))

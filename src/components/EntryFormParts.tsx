@@ -1,5 +1,18 @@
 import type { ProjectSummary } from '../lib/projects/projects'
 import SearchSelect from './SearchSelect'
+import Segmented from './Segmented'
+import { KINDS } from './entryDialogText'
+
+type Kind = (typeof KINDS)[number]['value']
+
+export function KindField({ kind, onChange }: { kind: Kind; onChange: (kind: Kind) => void }) {
+  return (
+    <div className="field span-2 kind-field">
+      النوع
+      <Segmented label="نوع القيد" value={kind} options={KINDS} onChange={onChange} />
+    </div>
+  )
+}
 
 /** The project an entry belongs to (an entry being edited can be moved to another project). */
 export function EntryProjectField({

@@ -14,7 +14,7 @@ export type VoiceData = Lists & { history: Hint[]; owner: boolean }
 type Past = { item: string; category: string; contractor: { name: string } | null }
 
 /** The latest contractor and البند used with each البيان, newest first. */
-export function hintsOf(rows: Past[], limit = 150): Hint[] {
+export function hintsOf(rows: Past[], limit = 40): Hint[] {
   const seen = new Map<string, Hint>()
   for (const r of rows) {
     if (seen.size >= limit) break

@@ -1,3 +1,4 @@
+import { micWatch } from './micWatch'
 import { fromPcm, toPcm } from './pcm'
 
 const MIC = `registerProcessor('mic', class extends AudioWorkletProcessor {
@@ -24,12 +25,12 @@ export async function openAudio() {
   // made and woken before anything is awaited, while the tap on the call button still counts (iPhone asks for that)
   const context = new AudioContext()
   void context.resume().catch(() => undefined)
-  const stream = await navigator.mediaDevices
-    .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-    .catch((e: unknown) => {
-      void context.close()
-      throw e
-    })
+  const openMic = () =>
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+  let stream = await openMic().catch((e: unknown) => {
+    void context.close()
+    throw e
+  })
   const playing = new Set<AudioBufferSourceNode>()
   let next = 0
   let closed = false
@@ -42,24 +43,80 @@ export async function openAudio() {
     if (!closed && context.state !== 'running') void context.resume().catch(() => undefined)
   }
 
+  const watch = micWatch()
+  let deliver: ((pcm: string, peak: number) => void) | null = null
+  let dead = false
+  let reopening = false
+  // both ends are kept: a browser may drop a node nothing points to, and the microphone goes silent
+  let unplug = () => {}
+
+  const take = (samples: Float32Array) => {
+    const peak = samples.reduce((top, v) => Math.max(top, Math.abs(v)), 0)
+    watch.piece(peak)
+    deliver?.(toPcm(samples, context.sampleRate), peak)
+  }
+
+  /** `simple`: the older way of reading the microphone, for a phone where the newer one gives nothing */
+  function plug(simple: boolean) {
+    const source = context.createMediaStreamSource(stream)
+    let node: AudioNode
+    if (simple) {
+      const old = context.createScriptProcessor(2048, 1, 1)
+      old.onaudioprocess = (e) => take(e.inputBuffer.getChannelData(0).slice())
+      node = old
+    } else {
+      const worklet = new AudioWorkletNode(context, 'mic')
+      worklet.port.onmessage = (e: MessageEvent<Float32Array>) => take(e.data)
+      node = worklet
+    }
+    source.connect(node)
+    node.connect(context.destination) // it plays nothing; connected so the browser keeps running it
+    unplug = () => {
+      if (node instanceof AudioWorkletNode) node.port.onmessage = null
+      else (node as ScriptProcessorNode).onaudioprocess = null
+      source.disconnect()
+      node.disconnect()
+    }
+    watch.opened()
+  }
+
+  /** Closes the microphone and opens it again, without ending the call. */
+  async function reopen() {
+    reopening = true
+    try {
+      unplug()
+      stream.getTracks().forEach((t) => t.stop())
+      const fresh = await openMic()
+      if (closed) return fresh.getTracks().forEach((t) => t.stop())
+      stream = fresh
+      await context.resume()
+      if (!closed) plug(true)
+    } catch {
+      watch.opened() // the next look tries again, until the tries run out
+    } finally {
+      reopening = false
+    }
+  }
+
   return {
-    /** The engine's state; a stopped one (the phone interrupted it) is woken again. */
+    /** The engine's state; a stopped one is woken again, and a silent microphone is opened again. */
     check() {
       wake()
+      if (!closed && !reopening) {
+        const step = watch.next()
+        if (step === 'reopen') void reopen()
+        dead = step === 'dead'
+      }
       return context.state as string
     },
+    /** The microphone gave nothing even after being opened again. */
+    isDead: () => dead,
     async listen(send: (pcm: string, peak: number) => void) {
       await loaded
       await context.resume()
       if (closed) return
-      const node = new AudioWorkletNode(context, 'mic')
-      node.port.onmessage = (e: MessageEvent<Float32Array>) =>
-        send(
-          toPcm(e.data, context.sampleRate),
-          e.data.reduce((top, v) => Math.max(top, Math.abs(v)), 0),
-        )
-      context.createMediaStreamSource(stream).connect(node)
-      node.connect(context.destination) // it plays nothing; connected so the browser keeps running it
+      deliver = send
+      plug(false)
     },
     play(data: string) {
       const samples = fromPcm(data)

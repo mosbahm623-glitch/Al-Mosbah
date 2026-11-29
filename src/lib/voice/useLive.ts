@@ -55,6 +55,7 @@ export function useLive(
       seen.engine = audio?.check() ?? ''
       seen.waiting = socket?.bufferedAmount ?? 0
       setStats({ ...seen, at: Date.now() })
+      if (audio?.isDead()) end('المايك مش بيطلّع صوت. اقفل أي مكالمة أو تطبيق بيستخدم المايك، واقفل التطبيق وافتحه تاني')
     }, 500)
     setStats({ ...NO_STATS, at: Date.now() })
     const end = (message?: string) => {

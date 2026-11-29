@@ -21,10 +21,15 @@ const MIC = `registerProcessor('mic', class extends AudioWorkletProcessor {
 
 /** Microphone in and the model's voice out. `listen` starts sending, 40ms at a time. */
 export async function openAudio() {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
-  })
+  // made and woken before anything is awaited, while the tap on the call button still counts (iPhone asks for that)
   const context = new AudioContext()
+  void context.resume().catch(() => undefined)
+  const stream = await navigator.mediaDevices
+    .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+    .catch((e: unknown) => {
+      void context.close()
+      throw e
+    })
   const playing = new Set<AudioBufferSourceNode>()
   let next = 0
   let closed = false
@@ -33,13 +38,26 @@ export async function openAudio() {
   const loaded = context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url))
   loaded.catch(() => undefined) // reported by `listen`
 
+  const wake = () => {
+    if (!closed && context.state !== 'running') void context.resume().catch(() => undefined)
+  }
+
   return {
-    async listen(send: (pcm: string) => void) {
+    /** The engine's state; a stopped one (the phone interrupted it) is woken again. */
+    check() {
+      wake()
+      return context.state as string
+    },
+    async listen(send: (pcm: string, peak: number) => void) {
       await loaded
       await context.resume()
       if (closed) return
       const node = new AudioWorkletNode(context, 'mic')
-      node.port.onmessage = (e: MessageEvent<Float32Array>) => send(toPcm(e.data, context.sampleRate))
+      node.port.onmessage = (e: MessageEvent<Float32Array>) =>
+        send(
+          toPcm(e.data, context.sampleRate),
+          e.data.reduce((top, v) => Math.max(top, Math.abs(v)), 0),
+        )
       context.createMediaStreamSource(stream).connect(node)
       node.connect(context.destination) // it plays nothing; connected so the browser keeps running it
     },

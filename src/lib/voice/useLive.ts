@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { askLive, type VoiceData } from './data'
+import { NO_STATS, VOICE_PEAK, type CallStats } from './diag'
 import type { HeardDraft } from './drafts'
 import { openAudio } from './liveAudio'
 import type { HeardReport } from './report'
@@ -33,6 +34,7 @@ export function useLive(
 ) {
   const [state, setState] = useState<CallState>('off')
   const [heard, setHeard] = useState('')
+  const [stats, setStats] = useState<CallStats & { at: number }>({ ...NO_STATS, at: 0 })
   const hangUp = useRef<(() => void) | null>(null)
   const handlers = useRef({ onDrafts, onReport, onFail })
   useEffect(() => {
@@ -48,11 +50,19 @@ export function useLive(
     let socket: WebSocket | null = null
     let audio: Awaited<ReturnType<typeof openAudio>> | null = null
     const timers: ReturnType<typeof setTimeout>[] = []
+    const seen: CallStats = { ...NO_STATS }
+    const watch = setInterval(() => {
+      seen.engine = audio?.check() ?? ''
+      seen.waiting = socket?.bufferedAmount ?? 0
+      setStats({ ...seen, at: Date.now() })
+    }, 500)
+    setStats({ ...NO_STATS, at: Date.now() })
     const end = (message?: string) => {
       if (over) return
       over = true
       hangUp.current = null
       timers.forEach(clearTimeout)
+      clearInterval(watch)
       socket?.close()
       audio?.close()
       setState('off')
@@ -78,7 +88,11 @@ export function useLive(
       const ws = new WebSocket(`${ADDRESS}?access_token=${encodeURIComponent(session.token)}`)
       socket = ws
       ws.binaryType = 'arraybuffer'
-      const send = (message: unknown) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(message))
+      const send = (message: unknown) => {
+        if (ws.readyState !== WebSocket.OPEN) return false
+        ws.send(JSON.stringify(message))
+        return true
+      }
       let ready = false
       /** The call never opened: try the older model once, then give up. */
       const failed = async (message: string) => {
@@ -105,13 +119,19 @@ export function useLive(
           clearTimeout(waiting)
           timers.push(setTimeout(() => end('المكالمة وصلت 5 دقايق وقفلت. ابدأ واحدة جديدة'), MAX_CALL_MS))
           audio
-            ?.listen((data) => send({ realtimeInput: { audio: { data, mimeType: 'audio/pcm;rate=16000' } } }))
+            ?.listen((data, peak) => {
+              seen.chunks += 1
+              seen.peak = Math.max(seen.peak, peak)
+              if (peak > VOICE_PEAK) seen.loudAt = Date.now()
+              if (send({ realtimeInput: { audio: { data, mimeType: 'audio/pcm;rate=16000' } } })) seen.sent += 1
+            })
             .then(
               () => !over && setState('on'),
               () => end('المايك ما اشتغلش، جرّب تاني'),
             )
         }
         const content = m.serverContent
+        if (content || m.toolCall) seen.answeredAt = Date.now()
         if (content?.interrupted) audio?.hush()
         content?.modelTurn?.parts?.forEach((p) => p.inlineData?.data && audio?.play(p.inlineData.data))
         const text = content?.inputTranscription?.text
@@ -141,5 +161,5 @@ export function useLive(
 
   useEffect(() => () => stop(), [stop])
 
-  return { state, heard, start, stop }
+  return { state, heard, stats, start, stop }
 }

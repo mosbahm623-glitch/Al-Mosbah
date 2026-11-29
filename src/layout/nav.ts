@@ -27,8 +27,8 @@ type NavItem = {
   adminOnly?: boolean
   /** admin and owner */
   staffOnly?: boolean
-  /** whoever the admin opened voice entry for */
-  voiceOnly?: boolean
+  /** listed in the menu for the admin only; others who may open it get a button where they record */
+  menuAdminOnly?: boolean
   /** the owner only */
   ownerOnly?: boolean
   /** visible only to users who were granted this page */
@@ -42,7 +42,7 @@ export const NAV: NavGroup[] = [
     items: [
       { path: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard, module: 'dashboard' },
       { path: 'quick-entry', label: 'تسجيل قيد سريع', icon: PlusCircle, ownerOnly: true },
-      { path: 'voice-entry', label: 'التسجيل بالصوت', icon: Mic, voiceOnly: true },
+      { path: 'voice-entry', label: 'التسجيل بالصوت', icon: Mic, menuAdminOnly: true },
       { path: 'projects', label: 'المشاريع', icon: FolderKanban, module: 'projects' },
       { path: 'advances', label: 'العهد', icon: HandCoins, module: 'advances' },
       { path: 'banks', label: 'البنوك', icon: Landmark, module: 'banks' },
@@ -73,14 +73,13 @@ type Who = {
   isAdmin: boolean
   isStaff: boolean
   isOwner: boolean
-  canVoice: boolean
 }
 
 /** The pages this person may open (the sidebar and the quick search show the same ones). */
 export const visibleItems = (items: NavItem[], who: Who) =>
   items.filter((it) =>
-    it.voiceOnly
-      ? who.canVoice
+    it.menuAdminOnly
+      ? who.isAdmin
       : it.ownerOnly
         ? who.isOwner
         : it.adminOnly

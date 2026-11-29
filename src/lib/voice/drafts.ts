@@ -19,6 +19,7 @@ export type HeardDraft = {
   item?: string
   contractor?: string
   no_contractor?: boolean
+  no_invoice?: boolean
   bank?: string
   custody?: string
   amount?: number
@@ -107,7 +108,8 @@ export function toDrafts(heard: HeardDraft[], lists: Lists | null, before: Draft
       suggested: h.suggested ?? [],
       question: h.question?.trim() ?? '',
       files: old?.files ?? [],
-      noInvoice: old?.noInvoice ?? false,
+      // a photo already picked on the card wins over a spoken «بدون فاتورة»
+      noInvoice: old?.files.length ? false : (h.no_invoice ?? old?.noInvoice ?? false),
     }
   })
 }
@@ -121,6 +123,7 @@ export const toHeard = (d: Draft): HeardDraft => ({
   item: d.item,
   contractor: d.contractor,
   no_contractor: d.noContractor,
+  no_invoice: d.noInvoice,
   bank: d.bank,
   custody: d.custody,
   amount: Number(d.amount) || 0,

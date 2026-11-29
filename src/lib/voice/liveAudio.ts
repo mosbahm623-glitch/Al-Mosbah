@@ -20,15 +20,23 @@ const MIC = `registerProcessor('mic', class extends AudioWorkletProcessor {
   }
 })`
 
+/** Newer iPhones let a page say it records and plays at once; elsewhere this does nothing. */
+function audioSession(type: 'auto' | 'play-and-record') {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession
+  if (session) session.type = type
+}
+
 /** Microphone in and the model's voice out. `listen` starts sending, 40ms at a time. */
 export async function openAudio() {
   // made and woken before anything is awaited, while the tap on the call button still counts (iPhone asks for that)
-  const context = new AudioContext()
+  audioSession('play-and-record')
+  let context = new AudioContext()
   void context.resume().catch(() => undefined)
   const openMic = () =>
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
   let stream = await openMic().catch((e: unknown) => {
     void context.close()
+    audioSession('auto')
     throw e
   })
   const playing = new Set<AudioBufferSourceNode>()
@@ -80,7 +88,10 @@ export async function openAudio() {
     watch.opened()
   }
 
-  /** Closes the microphone and opens it again, without ending the call. */
+  /**
+   * Closes the microphone and opens it again, without ending the call. The audio engine is made again too, after the
+   * microphone: an iPhone can leave an older engine saying it runs while nothing goes through it.
+   */
   async function reopen() {
     reopening = true
     try {
@@ -89,6 +100,10 @@ export async function openAudio() {
       const fresh = await openMic()
       if (closed) return fresh.getTracks().forEach((t) => t.stop())
       stream = fresh
+      void context.close()
+      context = new AudioContext()
+      playing.clear()
+      next = 0
       await context.resume()
       if (!closed) plug(true)
     } catch {
@@ -111,6 +126,12 @@ export async function openAudio() {
     },
     /** The microphone gave nothing even after being opened again. */
     isDead: () => dead,
+    /** A short technical line for a screenshot: where the sound stopped. */
+    describe() {
+      const track = stream.getAudioTracks()[0]
+      const mic = track ? `${track.readyState}${track.muted ? ' muted' : ''}` : 'none'
+      return `engine ${context.state} ${context.sampleRate} t=${context.currentTime.toFixed(1)} · mic ${mic}`
+    },
     async listen(send: (pcm: string, peak: number) => void) {
       await loaded
       await context.resume()
@@ -143,6 +164,7 @@ export async function openAudio() {
       closed = true
       stream.getTracks().forEach((t) => t.stop())
       void context.close()
+      audioSession('auto')
     },
   }
 }

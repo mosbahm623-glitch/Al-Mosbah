@@ -6,13 +6,14 @@ import { todayISO } from '../../lib/core/format'
 import { useAsync } from '../../lib/core/useAsync'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
 import { fetchVoiceData, saveDraft, type VoiceData } from '../../lib/voice/data'
-import { asCustodyExpense, toDrafts, type Draft } from '../../lib/voice/drafts'
+import { asCustodyExpense, missingOf, toDrafts, type Draft } from '../../lib/voice/drafts'
 import { describeCall } from '../../lib/voice/diag'
 import { toReport, type VoiceReport } from '../../lib/voice/report'
 import { useLive } from '../../lib/voice/useLive'
 import CallStatus from './CallStatus'
 import DraftCard from './DraftCard'
 import ReportOffer from './ReportOffer'
+import SendAll from './SendAll'
 import { useDuplicates } from './useDuplicates'
 
 /** The admin and whoever he opened it for: say the entries, check the cards, save. Nothing is saved by itself. */
@@ -31,6 +32,7 @@ export default function VoiceEntry() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
+  const [sendingAll, setSendingAll] = useState(false)
   const guard = useSubmitGuard()
   const duplicate = useDuplicates(drafts, demo ? null : data.data)
 
@@ -74,8 +76,22 @@ export default function VoiceEntry() {
     remove(draft.id)
   }
 
+  // what stops "send all", card by card
+  const problems = drafts.flatMap((d, i) => {
+    const missing = data.data ? missingOf(d, data.data.owner) : []
+    if (missing.length) return [`كارت ${i + 1}: ناقص ${missing.join('، ')}`]
+    return duplicate(d) ? [`كارت ${i + 1}: شبه قيد متسجل أو كارت تاني، احفظه من الكارت نفسه أو احذفه`] : []
+  })
+  // one after the other: a card that fails stays on screen with its reason, and the rest still go
+  async function sendAll(list: Draft[]) {
+    setSendingAll(true)
+    for (const d of list) await save(d)
+    setSendingAll(false)
+  }
+
   // the cards are frozen during the call, so what the model sends can't undo typing
-  const frozen = calling || saving !== null
+  const sending = saving !== null || sendingAll
+  const frozen = calling || sending
 
   return (
     <div className="page-stack quick-page">
@@ -100,18 +116,13 @@ export default function VoiceEntry() {
           type="button"
           className={calling ? 'btn btn-danger' : 'btn'}
           onClick={() => (calling ? call.stop() : dial(false))}
-          disabled={!data.data || saving !== null}
+          disabled={!data.data || sending}
         >
           {calling ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}
           {call.state === 'connecting' ? 'بيتصل...' : calling ? 'إنهاء المكالمة' : 'مكالمة لحظية'}
         </button>
         {!calling && (
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => dial(true)}
-            disabled={!data.data || saving !== null}
-          >
+          <button type="button" className="btn btn-ghost" onClick={() => dial(true)} disabled={!data.data || sending}>
             <Phone size={20} aria-hidden="true" />
             مكالمة بالموديل القديم
           </button>
@@ -136,9 +147,10 @@ export default function VoiceEntry() {
           {note}
         </p>
       ))}
-      {drafts.map((d) => (
+      {drafts.map((d, i) => (
         <DraftCard
           key={d.id}
+          number={drafts.length > 1 ? i + 1 : undefined}
           draft={d}
           data={demo ? null : data.data}
           busy={frozen}
@@ -149,6 +161,14 @@ export default function VoiceEntry() {
           onRemove={() => remove(d.id)}
         />
       ))}
+      {drafts.length > 1 && !demo && (
+        <SendAll
+          total={drafts.length}
+          problems={problems}
+          busy={frozen}
+          onSend={() => void guard(() => sendAll(drafts))}
+        />
+      )}
     </div>
   )
 }

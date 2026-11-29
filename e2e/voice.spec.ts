@@ -256,3 +256,43 @@ test('a custody holder the admin opened it for records a custody expense only', 
   await expect(page.getByRole('option', { name: 'وارد' })).toHaveCount(0)
   await page.screenshot({ path: 'test-results/voice-custody.png', fullPage: true })
 })
+
+test('send all waits until every card is complete, and says what is missing', async ({ page }) => {
+  const answer = (path: string) =>
+    path.endsWith('/bank_accounts') ? [{ id: '99999999-9999-4999-8999-999999999991', name: 'CIB' }] : undefined
+  const sent = await mockApi(page, { answer })
+  await page.route('**/functions/v1/voice-entry', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ token: 'auth_tokens/x', model: 'live-model', demo: false }),
+    }),
+  )
+  await page.routeWebSocket(/generativelanguage/, (socket) => {
+    socket.onMessage((raw) => {
+      if (!String(raw).includes('"setup"')) return
+      socket.send(JSON.stringify({ setupComplete: {} }))
+      const drafts = [HEARD, { ...HEARD, amount: 700 }, { ...HEARD, amount: 0 }]
+      const args = { reply: 'تلات قيود', drafts }
+      socket.send(JSON.stringify({ toolCall: { functionCalls: [{ id: '1', name: 'set_drafts', args }] } }))
+    })
+  })
+  await signIn(page)
+  await page.goto('/#/voice-entry')
+  await page.getByRole('button', { name: /مكالمة لحظية/ }).click()
+  await expect(page.getByText('تلات قيود', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'إنهاء المكالمة' }).click()
+  const all = page.getByRole('button', { name: 'إرسال الكل (3)' })
+  await expect(all).toBeDisabled()
+  await expect(page.getByText('كارت 3: ناقص المبلغ')).toBeVisible()
+  await page.screenshot({ path: 'test-results/voice-send-all.png', fullPage: true })
+  const entries = () => sent.filter((r) => r.method === 'POST' && r.path.endsWith('/entries'))
+  expect(entries()).toHaveLength(0)
+  await page.getByLabel('المبلغ (ج.م)').nth(2).fill('300')
+  await expect(all).toBeEnabled()
+  await all.click()
+  await expect.poll(() => entries().length).toBe(3)
+  await expect(page.getByRole('button', { name: 'حذف' })).toHaveCount(0)
+  expect(entries().map((r) => (r.body as { amount: number }).amount)).toEqual([5000, 700, 300])
+})

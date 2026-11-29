@@ -69,6 +69,16 @@ describe('voice drafts', () => {
     expect(missingOf(d)).toEqual([])
   })
 
+  it('ticks «بدون مقاول» and «بدون فاتورة» when they were said, and keeps them on the way back', () => {
+    const said = { ...heard, type: 'custody_expense', custody: 'مهندس علي', no_contractor: true, no_invoice: true }
+    const [d] = toDrafts([said], lists, [], 'x')
+    expect(d).toMatchObject({ contractor: '', noContractor: true, noInvoice: true })
+    expect(missingOf(d)).toEqual([])
+    expect(toHeard(d)).toMatchObject({ no_contractor: true, no_invoice: true })
+    const photo = { ...d, noInvoice: false, files: [new File(['x'], 'a.jpg')] }
+    expect(toDrafts([{ ...said, ref: d.id }], lists, [photo], 'x')[0].noInvoice).toBe(false)
+  })
+
   it('keeps the id and photos of a corrected card', () => {
     const [first] = toDrafts([heard], lists, [], 'x')
     const photo = new File(['x'], 'a.jpg')

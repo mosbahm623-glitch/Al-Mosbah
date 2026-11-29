@@ -15,6 +15,8 @@ import type { VoiceData } from '../../lib/voice/data'
 
 type Props = {
   draft: Draft
+  /** shown when there are several cards, so a message can point at one */
+  number?: number
   /** null in trial mode: the names are invented, shown for reading only */
   data: VoiceData | null
   busy: boolean
@@ -28,7 +30,17 @@ type Props = {
 const names = (list: { name: string }[]) => list.map((x) => x.name)
 
 /** One heard entry, to be checked, completed and saved. */
-export default function DraftCard({ draft: d, data, busy, error, duplicate, onChange, onSave, onRemove }: Props) {
+export default function DraftCard({
+  draft: d,
+  number,
+  data,
+  busy,
+  error,
+  duplicate,
+  onChange,
+  onSave,
+  onRemove,
+}: Props) {
   const missing = data ? missingOf(d, data.owner) : []
   const proof = needsProof(d.type, Boolean(data?.owner))
   const mark = (label: string, field: string) => (d.suggested.includes(field) ? `${label} (اقتراح)` : label)
@@ -47,6 +59,7 @@ export default function DraftCard({ draft: d, data, busy, error, duplicate, onCh
   return (
     <section className="panel quick-form" aria-label={`${DRAFT_TYPES[d.type]} ${d.amount}`}>
       <fieldset className="dialog-form voice-card" disabled={busy}>
+        {number && <span className="strong voice-card-no">كارت {number}</span>}
         <label className="field span-2">
           النوع
           <select value={d.type} onChange={(e) => onChange({ type: e.target.value as DraftType })} disabled={!data}>

@@ -177,3 +177,28 @@ test('a call the newer model does not open is retried once with the older one', 
   await expect(page.getByText(/سامعك/)).toBeVisible()
   expect(asked).toEqual([false, true])
 })
+
+test('the older model can be picked by hand', async ({ page }) => {
+  await mockApi(page)
+  const asked: boolean[] = []
+  await page.route('**/functions/v1/voice-entry', (route) => {
+    asked.push(Boolean(route.request().postDataJSON()?.fallback))
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ token: 'auth_tokens/x', model: 'old-model', demo: false }),
+    })
+  })
+  await page.routeWebSocket(/generativelanguage/, (socket) => {
+    socket.onMessage((raw) => {
+      if (String(raw).includes('"setup"')) socket.send(JSON.stringify({ setupComplete: {} }))
+    })
+  })
+  await signIn(page)
+  await page.goto('/#/voice-entry')
+  await page.screenshot({ path: 'test-results/voice-two-buttons.png' })
+  await page.getByRole('button', { name: 'مكالمة بالموديل القديم' }).click()
+  await expect(page.getByText(/سامعك/)).toBeVisible()
+  expect(asked).toEqual([true])
+})

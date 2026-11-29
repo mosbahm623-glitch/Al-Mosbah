@@ -41,7 +41,8 @@ export function useLive(
 
   const stop = useCallback(() => hangUp.current?.(), [])
 
-  const start = useCallback(async (today: string, data: VoiceData) => {
+  /** `older`: the person picked the older model himself; otherwise it is only the way back */
+  const start = useCallback(async (today: string, data: VoiceData, older = false) => {
     if (hangUp.current) return
     let over = false
     let socket: WebSocket | null = null
@@ -65,7 +66,7 @@ export function useLive(
       (opened) => (over ? opened.close() : (audio = opened), true),
       () => false,
     )
-    const asking = askLive(today, data)
+    const asking = askLive(today, data, older)
     if (!(await opening)) return end('مقدرتش أفتح المايك. اسمح للتطبيق يستخدمه من إعدادات المتصفح')
     const first = await asking
     if (over) return
@@ -135,7 +136,7 @@ export function useLive(
         }
       }
     }
-    connect(first, true)
+    connect(first, !older)
   }, [])
 
   useEffect(() => () => stop(), [stop])

@@ -6,7 +6,7 @@ import { todayISO } from '../../lib/core/format'
 import { useAsync } from '../../lib/core/useAsync'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
 import { fetchVoiceData, saveDraft, type VoiceData } from '../../lib/voice/data'
-import { toDrafts, type Draft } from '../../lib/voice/drafts'
+import { asCustodyExpense, toDrafts, type Draft } from '../../lib/voice/drafts'
 import { describeCall } from '../../lib/voice/diag'
 import { toReport, type VoiceReport } from '../../lib/voice/report'
 import { useLive } from '../../lib/voice/useLive'
@@ -15,11 +15,13 @@ import DraftCard from './DraftCard'
 import ReportOffer from './ReportOffer'
 import { useDuplicates } from './useDuplicates'
 
-/** Admin and owner: say the entries, check the cards, save. Nothing is saved by itself. */
+/** The admin and whoever he opened it for: say the entries, check the cards, save. Nothing is saved by itself. */
 export default function VoiceEntry() {
-  const { isOwner, profile } = useAuth()
-  const ownerId = isOwner ? (profile?.id ?? null) : null
-  const load = useCallback(() => fetchVoiceData(ownerId), [ownerId])
+  const { profile, can } = useAuth()
+  const uid = profile?.id ?? ''
+  const role = profile?.role ?? 'user'
+  const mayEditCustody = can('advances', 'edit')
+  const load = useCallback(() => fetchVoiceData({ id: uid, role, mayEditCustody }), [uid, role, mayEditCustody])
   const data = useAsync<VoiceData>(load)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [demo, setDemo] = useState(false)
@@ -35,12 +37,14 @@ export default function VoiceEntry() {
   // the model sends the call's whole list each time; cards that were there before the call stay as they are
   const beforeCall = useRef<Draft[]>([])
   const offer = (asked: Parameters<typeof toReport>[0], trial: boolean) => {
-    if (data.data && !trial) setReport(toReport(asked, data.data))
+    if (data.data && !trial && !data.data.custodyOnly) setReport(toReport(asked, data.data))
   }
   const call = useLive(
     (heard, said, trial) => {
       if (!data.data) return
-      const added = toDrafts(heard, trial ? null : data.data, [], todayISO())
+      const lists = trial ? null : data.data
+      const cards = toDrafts(heard, lists, [], todayISO())
+      const added = data.data.custodyOnly ? cards.map((d) => asCustodyExpense(d, lists?.custodies ?? [])) : cards
       setDemo(trial)
       setReply(said)
       setErrors({})
@@ -75,7 +79,17 @@ export default function VoiceEntry() {
 
   return (
     <div className="page-stack quick-page">
-      <PageHead title="التسجيل بالصوت" note="قول القيود، راجعها، واحفظ. أو اطلب تقرير: «كشف حساب بنك كذا»." />
+      <PageHead
+        title="التسجيل بالصوت"
+        note={
+          role === 'user'
+            ? 'قول مصروفات العهدة، راجعها، واحفظ.'
+            : 'قول القيود، راجعها، واحفظ. أو اطلب تقرير: «كشف حساب بنك كذا».'
+        }
+      />
+      {data.data?.custodyOnly && data.data.custodies.length === 0 && (
+        <p className="msg msg-error">مفيش عهدة مفتوحة تقدر تسجّل عليها. كلّم الأدمن.</p>
+      )}
       {demo && (
         <p className="msg msg-error" role="status">
           وضع تجربة: الأسماء وهمية ومفيش حفظ. متقولش بيانات حقيقية.

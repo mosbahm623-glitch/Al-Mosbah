@@ -4,12 +4,23 @@ import { fetchCategories, type Category } from '../entries/catalog'
 import { fetchBankNames, fetchContractorNames, fetchMyBankIds } from '../core/lookups'
 import { STATUS } from '../core/status'
 import { fetchSummaries, pickableProjects } from '../projects/projects'
+import { fetchMyProjectAccess } from '../users/users'
 import { saveEntry, type SaveError } from '../offline/entrySave'
 import { needsBank, needsCategory, needsProof, type Draft, type Lists } from './drafts'
 
 type Hint = { item: string; category: string; contractor: string | null }
-/** `owner`: his entries wait for approval, need their invoice, and come out of his own banks only. */
-export type VoiceData = Lists & { history: Hint[]; owner: boolean }
+/**
+ * `owner`: his entries wait for approval, need their invoice, and come out of his own banks only.
+ * `custodyOnly`: an ordinary user, who records custody expenses and nothing else.
+ */
+export type VoiceData = Lists & { history: Hint[]; owner: boolean; custodyOnly: boolean }
+
+export type Speaker = {
+  id: string
+  role: 'admin' | 'owner' | 'user'
+  /** an ordinary user records on a custody only with «تعديل» on the custody page */
+  mayEditCustody: boolean
+}
 
 type Past = { item: string; category: string; contractor: { name: string } | null }
 
@@ -25,36 +36,54 @@ export function hintsOf(rows: Past[], limit = 150): Hint[] {
 }
 
 /** Everything a spoken entry is matched against. Null when any part failed: half a list would mislead the model. */
-export async function fetchVoiceData(ownerId: string | null): Promise<{ data: VoiceData | null; error: unknown }> {
-  const [projects, categories, contractors, banks, advances, past, mine] = await Promise.all([
+export async function fetchVoiceData(who: Speaker): Promise<{ data: VoiceData | null; error: unknown }> {
+  const custodyOnly = who.role === 'user'
+  const ownerId = who.role === 'owner' ? who.id : null
+  const recent = supabase
+    .from('entries')
+    .select('item,category,contractor:contractors(name)')
+    .eq('kind', 'expense')
+    .eq('status', STATUS.approved)
+    .not('item', 'is', null)
+  const [projects, categories, contractors, banks, advances, past, mine, access] = await Promise.all([
     fetchSummaries(),
     fetchCategories(),
     fetchContractorNames(),
-    fetchBankNames(),
+    custodyOnly ? Promise.resolve({ data: [], error: null }) : fetchBankNames(),
     fetchAdvanceSummaries(),
-    supabase
-      .from('entries')
-      .select('item,category,contractor:contractors(name)')
-      .eq('kind', 'expense')
-      .eq('status', STATUS.approved)
-      .not('item', 'is', null)
+    // an ordinary user's past entries are the custody ones only
+    (custodyOnly ? recent.not('advance_id', 'is', null) : recent)
       .order('seq', { ascending: false })
       .limit(600)
       .returns<Past[]>(),
     ownerId ? fetchMyBankIds(ownerId) : Promise.resolve({ data: null, error: null }),
+    custodyOnly ? fetchMyProjectAccess(who.id) : Promise.resolve({ data: null, error: null }),
   ])
   const error =
-    projects.error ?? categories.error ?? contractors.error ?? banks.error ?? advances.error ?? past.error ?? mine.error
+    projects.error ??
+    categories.error ??
+    contractors.error ??
+    banks.error ??
+    advances.error ??
+    past.error ??
+    mine.error ??
+    access.error
   if (error) return { data: null, error }
+  const allowed = access.data
+  const open = pickableProjects(projects.data ?? []).filter(
+    (p) => !allowed || (allowed.types.includes(p.type) && (!allowed.ids.length || allowed.ids.includes(p.id))),
+  )
+  const mayUseCustody = !custodyOnly || who.mayEditCustody
   return {
     data: {
-      projects: pickableProjects(projects.data ?? []).map((p) => ({ id: p.id, name: p.name })),
+      projects: open.map((p) => ({ id: p.id, name: p.name })),
       categories: (categories.data ?? []) as Category[],
       contractors: contractors.data ?? [],
       banks: (banks.data ?? []).filter((b) => !ownerId || mine.data?.includes(b.id)),
       owner: Boolean(ownerId),
+      custodyOnly,
       custodies: (advances.data ?? [])
-        .filter((a) => a.status === 'open')
+        .filter((a) => mayUseCustody && a.status === 'open')
         .map((a) => ({ id: a.id, name: a.holder_name })),
       history: hintsOf(past.data ?? []),
     },
@@ -77,7 +106,7 @@ const ERRORS: Record<string, string> = {
   busy: 'Gemini عليه ضغط دلوقتي، استنى دقيقة وجرّب تاني',
   quota: 'خلص حد الطلبات أو الرصيد في Gemini، جرّب بعد شوية',
   too_long: 'القوايم أكبر من اللي المكالمة تستحمله',
-  forbidden: 'التسجيل بالصوت للأدمن والمالك بس',
+  forbidden: 'التسجيل بالصوت مش مفتوح لحسابك. اطلب من الأدمن يفتحه',
 }
 
 /** The function's own error code as a message to show. */
@@ -137,7 +166,7 @@ const SAVE_FAILED: Partial<Record<SaveError, string>> = {
   device: 'مفيش نت والقيد ما اتحفظش على الجهاز',
 }
 
-const waiting = (data: VoiceData) => (data.owner ? ' ومستنّي موافقة الأدمن' : '')
+const waiting = (data: VoiceData) => (data.owner || data.custodyOnly ? ' ومستنّي موافقة الأدمن' : '')
 
 export type Saved = { error: string } | { error: null; note: string }
 

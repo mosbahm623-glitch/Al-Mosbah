@@ -11,6 +11,7 @@ const ADMIN_PROFILE = {
   can_delete_entries: true,
   can_edit_approved: true,
   must_change_password: false,
+  voice_enabled: false,
 }
 
 export const P1 = '22222222-2222-4222-8222-222222222221'
@@ -75,6 +76,8 @@ const pendingEntry = {
 export type Sent = { method: string; path: string; body: unknown }
 
 type Options = {
+  /** the admin switched voice entry on for the signed-in owner or user */
+  voice?: boolean
   /** who is signed in: the admin (default), or an ordinary user with these page permissions */
   user?: { module: string; level: 'view' | 'edit' }[]
   /** the signed in staff member is an owner, not the admin */
@@ -142,9 +145,9 @@ const json = (route: Route, data: unknown, status = 200) =>
 export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]> {
   const sent: Sent[] = []
   const PROFILE = options.owner
-    ? { ...ADMIN_PROFILE, role: 'owner' }
+    ? { ...ADMIN_PROFILE, role: 'owner', voice_enabled: options.voice ?? false }
     : options.user
-      ? { ...ADMIN_PROFILE, role: 'user' }
+      ? { ...ADMIN_PROFILE, role: 'user', voice_enabled: options.voice ?? false }
       : ADMIN_PROFILE
   await page.route('https://mock.supabase.co/**', async (route) => {
     const req = route.request()

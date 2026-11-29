@@ -114,7 +114,7 @@ test('an owner saves with his own bank, picks the invoice and contractor choices
     if (path.endsWith('/user_bank_access')) return [{ bank_id: bank.id }]
     return undefined
   }
-  const sent = await mockApi(page, { owner: true, answer })
+  const sent = await mockApi(page, { owner: true, voice: true, answer })
   const asked: { context?: { banks?: string[] } }[] = []
   await page.route('**/functions/v1/voice-entry', (route) => {
     asked.push(route.request().postDataJSON() ?? {})
@@ -205,4 +205,54 @@ test('the older model can be picked by hand', async ({ page }) => {
   await expect(page.getByText(/اتبعت: [1-9]/)).toBeVisible()
   await expect(page.getByText('جوجل: لسه ما ردتش')).toBeVisible()
   await page.screenshot({ path: 'test-results/voice-status.png' })
+})
+
+test('an account the admin did not open has no voice page', async ({ page }) => {
+  await mockApi(page, { owner: true })
+  await signIn(page)
+  await page.goto('/#/voice-entry')
+  await expect(page.getByText('الصفحة مش موجودة')).toBeVisible()
+  await expect(page.getByRole('button', { name: /مكالمة لحظية/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'التسجيل بالصوت' })).toHaveCount(0)
+})
+
+test('a custody holder the admin opened it for records a custody expense only', async ({ page }) => {
+  const bank = { id: '99999999-9999-4999-8999-999999999991', name: 'CIB' }
+  const custody = { id: '99999999-9999-4999-8999-999999999993', holder_name: 'أحمد', status: 'open' }
+  const answer = (path: string) => {
+    if (path.endsWith('/bank_accounts')) return [bank]
+    if (path.endsWith('/rpc/advance_summaries')) return [custody]
+    return undefined
+  }
+  const user = [{ module: 'advances', level: 'edit' as const }]
+  await mockApi(page, { user, voice: true, answer })
+  const asked: { context?: { banks?: string[]; custodies?: string[] } }[] = []
+  await page.route('**/functions/v1/voice-entry', (route) => {
+    asked.push(route.request().postDataJSON() ?? {})
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ token: 'auth_tokens/x', model: 'live-model', demo: false }),
+    })
+  })
+  await page.routeWebSocket(/generativelanguage/, (socket) => {
+    socket.onMessage((raw) => {
+      if (!String(raw).includes('"setup"')) return
+      socket.send(JSON.stringify({ setupComplete: {} }))
+      const args = { reply: 'قيد واحد', drafts: [HEARD] }
+      socket.send(JSON.stringify({ toolCall: { functionCalls: [{ id: '1', name: 'set_drafts', args }] } }))
+    })
+  })
+  await signIn(page)
+  await page.goto('/#/voice-entry')
+  await page.getByRole('button', { name: /مكالمة لحظية/ }).click()
+  await expect(page.getByText('قيد واحد', { exact: true })).toBeVisible()
+  // no bank goes to the model
+  expect(asked[0].context?.banks).toEqual([])
+  expect(asked[0].context?.custodies).toEqual(['أحمد'])
+  await page.getByRole('button', { name: 'إنهاء المكالمة' }).click()
+  await expect(page.getByRole('option', { name: 'مصروف عهدة' })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: 'وارد' })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/voice-custody.png', fullPage: true })
 })

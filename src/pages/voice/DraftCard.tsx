@@ -50,11 +50,13 @@ export default function DraftCard({ draft: d, data, busy, error, duplicate, onCh
         <label className="field span-2">
           النوع
           <select value={d.type} onChange={(e) => onChange({ type: e.target.value as DraftType })} disabled={!data}>
-            {Object.entries(DRAFT_TYPES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(DRAFT_TYPES)
+              .filter(([value]) => !data?.custodyOnly || value === 'custody_expense')
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
           </select>
         </label>
         {needsCustody(d.type) && picker('العهدة', 'custody', names(data?.custodies ?? []))}

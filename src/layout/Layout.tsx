@@ -28,7 +28,7 @@ function initialOpen(): boolean {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { profile, signOut, can, isAdmin, isStaff, isOwner } = useAuth()
+  const { profile, signOut, can, isAdmin, isStaff, isOwner, canVoice } = useAuth()
   const pending = usePendingCount(isAdmin)
   const unread = useUnread()
   const route = useRoute()
@@ -187,7 +187,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <aside id="sidebar" className="sidebar" aria-label="القائمة الرئيسية" inert={!open}>
         <nav className="sidebar-nav">
           {NAV.map((group, i) => {
-            const items = visibleItems(group.items, { can, isAdmin, isStaff, isOwner })
+            const items = visibleItems(group.items, { can, isAdmin, isStaff, isOwner, canVoice })
             if (items.length === 0) return null
             return (
               <div className="nav-group" key={i}>

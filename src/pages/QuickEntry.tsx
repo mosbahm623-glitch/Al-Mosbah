@@ -4,6 +4,7 @@ import AdvancePaymentForm from '../components/AdvancePaymentForm'
 import EntryDialog from '../components/EntryDialog'
 import { Pencil } from 'lucide-react'
 import PageHead from '../components/PageHead'
+import VoiceButton from '../components/VoiceButton'
 import { dateText } from '../lib/core/format'
 import { amountTone, entryTitle } from '../lib/entries/entryKind'
 import { AmountText } from '../components/EntryParts'
@@ -62,6 +63,7 @@ export default function QuickEntry() {
           دفعة عهدة
         </button>
       </div>
+      {tab === 'new' && <VoiceButton role="owner" />}
       {projects.failed && <p className="msg msg-error">مقدرناش نحمّل المشاريع، جرّب تاني</p>}
       {tab === 'new' && projects.data && active.length === 0 && <div className="card empty">مفيش مشاريع شغّالة.</div>}
       {tab === 'new' && active.length > 0 && (

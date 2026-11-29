@@ -2,22 +2,22 @@ import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { todayISO } from '../lib/core/format'
 import Dialog from './Dialog'
-import Segmented from './Segmented'
 import EntryExpenseFields from './EntryExpenseFields'
 import EntryHistory from './EntryHistory'
 import { createCategory as saveCategory, fetchCategories, type Category } from '../lib/entries/catalog'
 import { deleteEntry } from '../lib/entries/entries'
 import InvoiceField from './InvoiceField'
 import BankPicker from './BankPicker'
+import VoiceButton from './VoiceButton'
 import { saveEntry } from '../lib/offline/entrySave'
-import { CHANGED, KINDS, SAVE_ERRORS } from './entryDialogText'
+import { CHANGED, SAVE_ERRORS } from './entryDialogText'
 import { useAsync } from '../lib/core/useAsync'
 import { useSubmitGuard } from '../lib/core/useSubmitGuard'
 import { fetchBankNames, fetchContractorNames, fetchMyBankIds, type BankChoice, type Named } from '../lib/core/lookups'
 import { isRefund } from '../lib/entries/entryKind'
 import type { ProjectSummary } from '../lib/projects/projects'
 import { useEntryProjects } from '../lib/projects/useEntryProjects'
-import { EntryAmountFields, EntryProjectField, IncomeLabelField, ReasonField } from './EntryFormParts'
+import { EntryAmountFields, EntryProjectField, IncomeLabelField, KindField, ReasonField } from './EntryFormParts'
 import type { Entry } from '../lib/entries/entryTypes'
 import { STATUS } from '../lib/core/status'
 
@@ -195,6 +195,7 @@ export default function EntryDialog({
 
   const form = (
     <form onSubmit={(e) => void submit(e)} className="dialog-form">
+      {!entry && <VoiceButton role="user" onOpen={onClose} />}
       <fieldset disabled={locked} style={{ display: 'contents', border: 0, margin: 0, padding: 0 }}>
         {projects && (fromAdvance || inline ? projects.length > 0 : entry && projects.length > 1) && (
           <EntryProjectField
@@ -204,12 +205,7 @@ export default function EntryDialog({
             required={Boolean(fromAdvance || inline)}
           />
         )}
-        {!fromAdvance && (
-          <div className="field span-2 kind-field">
-            النوع
-            <Segmented label="نوع القيد" value={kind} options={KINDS} onChange={setKind} />
-          </div>
-        )}
+        {!fromAdvance && <KindField kind={kind} onChange={setKind} />}
 
         {kind !== 'income' ? (
           <EntryExpenseFields

@@ -34,6 +34,7 @@ export default function InstallmentsPanel({ installments, isStaff, isAdmin, onCa
           <table className="table">
             <thead>
               <tr>
+                <th>رقم الدفعة</th>
                 <th>التاريخ</th>
                 <th>المبلغ</th>
                 <th>الحالة</th>
@@ -47,6 +48,7 @@ export default function InstallmentsPanel({ installments, isStaff, isAdmin, onCa
             <tbody>
               {installments.map((i) => (
                 <tr key={i.id}>
+                  <td className="num strong">{i.pay_no ?? <span className="muted">—</span>}</td>
                   <td className="num muted">
                     {dateText(i.paid_on)}
                     <span className="sub">{timeText(i.created_at)}</span>

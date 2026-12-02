@@ -16,6 +16,8 @@ export type Installment = {
   id: string
   amount: number
   paid_on: string
+  /** the payment's own number (ع-2026-0001), given when the admin approves it; none before that */
+  pay_no: string | null
   /** when the payment was recorded (never changes, even if it is sent back to approvals) */
   created_at?: string
   /** the bank it was paid from (older payments have none) */
@@ -44,7 +46,7 @@ export const fetchAdvanceSummaries = () => supabase.rpc('advance_summaries').ret
 export const fetchInstallments = (advanceId: string) =>
   supabase
     .from('advance_installments')
-    .select('id,amount,paid_on,created_at,bank_id,status,reject_reason,transfer_id')
+    .select('id,amount,paid_on,pay_no,created_at,bank_id,status,reject_reason,transfer_id')
     .eq('advance_id', advanceId)
     .order('paid_on', { ascending: false })
     .returns<Installment[]>()

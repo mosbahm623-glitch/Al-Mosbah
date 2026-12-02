@@ -50,6 +50,11 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
                 <span className="chip chip-neutral">دفعة عهدة</span>
                 {p.status === STATUS.rejected && <StatusChip status="rejected" kind="payment" />}
                 <span className="muted small">
+                  {p.pay_no && (
+                    <>
+                      <bdi dir="ltr">{p.pay_no}</bdi> ·{' '}
+                    </>
+                  )}
                   {dateText(p.paid_on)} · {timeText(p.created_at)}
                 </span>
               </div>

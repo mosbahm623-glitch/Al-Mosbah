@@ -180,6 +180,8 @@ export type PendingInstallment = {
   advance_id: string
   amount: number
   paid_on: string
+  /** the payment's own number (AD-2026-0001), given as soon as it is recorded */
+  pay_no: string | null
   bank_id: string | null
   status: OpenStatus
   created_at: string
@@ -189,7 +191,7 @@ export type PendingInstallment = {
 }
 
 const INSTALLMENT_COLUMNS =
-  'id,advance_id,amount,paid_on,bank_id,status,created_at,reject_reason,advance:advances(holder_name),creator:profiles!advance_installments_created_by_fkey(full_name)'
+  'id,advance_id,amount,paid_on,pay_no,bank_id,status,created_at,reject_reason,advance:advances(holder_name),creator:profiles!advance_installments_created_by_fkey(full_name)'
 
 export const fetchInstallmentsByStatus = (status: OpenStatus) =>
   supabase

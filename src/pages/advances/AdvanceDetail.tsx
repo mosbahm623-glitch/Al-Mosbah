@@ -26,6 +26,7 @@ import AdvanceDialog from './AdvanceDialog'
 import MoneyDialog from './MoneyDialog'
 import TransferDialog from './TransferDialog'
 import { STATUS } from '../../lib/core/status'
+import { money } from '../../lib/core/format'
 
 type Money = { kind: 'installment' | 'return'; row?: Installment | AdvanceReturn }
 
@@ -75,6 +76,9 @@ export default function AdvanceDetail({ id }: { id: string }) {
   const approved = (entries ?? []).filter((e) => e.status === STATUS.approved)
   const waiting = (entries ?? []).filter((e) => e.status === STATUS.pending || e.status === STATUS.rejected)
   const removed = (entries ?? []).filter((e) => e.status === STATUS.deleted)
+  // only what is really waiting for the admin: a rejected one is back with its holder
+  const waitingTotal = waiting.filter((e) => e.status === STATUS.pending).reduce((sum, e) => sum + e.amount, 0)
+  const waitingSum = waitingTotal > 0 ? ` · ${money(waitingTotal)} ج.م` : ''
   const current = tab === 'removed' && removed.length === 0 ? 'approved' : tab
 
   async function toggleStatus() {
@@ -137,7 +141,7 @@ export default function AdvanceDetail({ id }: { id: string }) {
           value={current}
           options={[
             { value: 'approved', label: `مصروفات معتمدة · ${approved.length}`, tone: 'ok' as const },
-            { value: 'pending', label: `تحت الموافقة · ${waiting.length}`, tone: 'warn' as const },
+            { value: 'pending', label: `تحت الموافقة · ${waiting.length}${waitingSum}`, tone: 'warn' as const },
             ...(removed.length > 0 ? [{ value: 'removed' as const, label: `محذوفة · ${removed.length}` }] : []),
             { value: 'installments', label: `الدفعات · ${installments?.length ?? 0}`, tone: 'blue' as const },
             { value: 'returns', label: `المرتجعات · ${returns?.length ?? 0}`, tone: 'blue' as const },
@@ -163,7 +167,7 @@ export default function AdvanceDetail({ id }: { id: string }) {
         <AdvanceEntriesPanel
           key="pending"
           entries={waiting}
-          title="مصروفات تحت الموافقة"
+          title={`مصروفات تحت الموافقة${waitingTotal > 0 ? ` · إجمالي ${money(waitingTotal)} ج.م` : ''}`}
           empty="مفيش مصروفات مستنية الموافقة."
           canEdit={canEdit}
           canTouch={canTouch}

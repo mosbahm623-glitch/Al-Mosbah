@@ -16,7 +16,7 @@ export type Installment = {
   id: string
   amount: number
   paid_on: string
-  /** the payment's own number (ع-2026-0001), given when the admin approves it; none before that */
+  /** the payment's own number (AD-2026-0001), given when the admin approves it; none before that */
   pay_no: string | null
   /** when the payment was recorded (never changes, even if it is sent back to approvals) */
   created_at?: string

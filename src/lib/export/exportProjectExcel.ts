@@ -12,6 +12,7 @@ type Options = {
   withBank: boolean
   withNotes: boolean
   withEnteredBy?: boolean
+  filename?: string
 }
 
 const sheetName = (name: string, used: Set<string>) => {
@@ -34,6 +35,7 @@ export async function exportProjectExcel({
   withBank: bankWanted,
   withNotes,
   withEnteredBy = false,
+  filename,
 }: Options) {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
@@ -262,5 +264,5 @@ export async function exportProjectExcel({
   sum.views = [{ rightToLeft: true }]
   sum.pageSetup = { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
 
-  await downloadWorkbook(wb, `Legacy ERP - ${project.name} - ${todayISO()}.xlsx`)
+  await downloadWorkbook(wb, filename ?? `Legacy ERP - ${project.name} - ${todayISO()}.xlsx`)
 }

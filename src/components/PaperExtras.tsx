@@ -15,12 +15,24 @@ export function Kpis({ items }: { items: Kpi[] }) {
 }
 
 /** Signature lines at the bottom of a printed report. */
-export function Signatures() {
+export function Signatures({ signers }: { signers?: { role: string; name: string }[] }) {
   return (
     <div className="sign">
-      <div>المحاسب</div>
-      <div>المراجع</div>
-      <div>الاعتماد</div>
+      {signers ? (
+        signers.map((s) => (
+          <div key={s.role}>
+            {s.role}
+            <br />
+            <b>{s.name}</b>
+          </div>
+        ))
+      ) : (
+        <>
+          <div>المحاسب</div>
+          <div>المراجع</div>
+          <div>الاعتماد</div>
+        </>
+      )}
     </div>
   )
 }

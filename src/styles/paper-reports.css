@@ -363,3 +363,10 @@ a.btn[aria-disabled='true'] {
     print-color-adjust: exact;
   }
 }
+
+/* a table's total prints once, after its last row, not at the foot of every page it spans */
+@media print {
+  .paper-table tfoot {
+    display: table-row-group;
+  }
+}

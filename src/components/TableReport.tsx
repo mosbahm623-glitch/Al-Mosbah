@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FileSpreadsheet, Printer } from 'lucide-react'
 import { todayText } from '../lib/core/format'
 import type { Kpi, Section } from '../lib/core/tableTypes'
@@ -16,10 +16,12 @@ type Props = {
   kpis?: Kpi[]
   sections: Section[]
   note?: string
+  /** choices shown next to the print and Excel buttons (never printed) */
+  controls?: ReactNode
 }
 
 /** A printable table report: header, summary cards, one or more tables with totals, signatures. Print and Excel come with it. */
-export default function TableReport({ title, filename, meta = [], kpis, sections, note }: Props) {
+export default function TableReport({ title, filename, meta = [], kpis, sections, note, controls }: Props) {
   const preparedBy = usePreparedBy()
   const [today] = useState(() => todayText())
   const [busy, setBusy] = useState(false)
@@ -42,6 +44,7 @@ export default function TableReport({ title, filename, meta = [], kpis, sections
   return (
     <div className="page-stack report-page">
       <div className="report-bar no-print">
+        {controls}
         <div className="head-actions">
           <button className="btn btn-icon" onClick={() => printAs(saveAs)} disabled={empty}>
             <Printer size={18} aria-hidden="true" />

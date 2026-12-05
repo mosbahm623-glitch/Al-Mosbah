@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { ArrowRight, FileSpreadsheet, Printer } from 'lucide-react'
-import { money, todayText, TYPE_LABEL } from '../../lib/core/format'
+import { money, todayISO, todayText, TYPE_LABEL } from '../../lib/core/format'
 import { useProjectData } from '../../lib/projects/useProjectData'
 import { exportProjectExcel } from '../../lib/export/exportProjectExcel'
+import { printAs, reportFileName } from '../../lib/export/reportFileName'
 import { isOver, percentOf } from '../../lib/projects/projects'
 import { type Entry } from '../../lib/entries/entryTypes'
 import { Kpis, Signatures } from '../../components/PaperExtras'
@@ -94,6 +95,7 @@ export default function ProjectReport({
   if (!project || !entries) return <p className="msg msg-error">المشروع مش موجود</p>
 
   const data = entries
+  const saveAs = reportFileName(`تقرير مشروع - ${todayISO()}`, filter.contractor, project.name)
   // narrowed by a filter: the totals follow the rows shown, not the whole project
   const narrowed = isFiltering(filter)
   const sumOf = (kind: Entry['kind']) =>
@@ -169,7 +171,15 @@ export default function ProjectReport({
     setBusy(true)
     setFailed(false)
     try {
-      await exportProjectExcel({ project, entries: data, withContractor, withBank, withNotes, withEnteredBy })
+      await exportProjectExcel({
+        project,
+        entries: data,
+        withContractor,
+        withBank,
+        withNotes,
+        withEnteredBy,
+        filename: `${saveAs}.xlsx`,
+      })
     } catch {
       setFailed(true)
     }
@@ -206,7 +216,7 @@ export default function ProjectReport({
           </>
         )}
         <div className="head-actions">
-          <button className="btn btn-icon" onClick={() => window.print()}>
+          <button className="btn btn-icon" onClick={() => printAs(saveAs)}>
             <Printer size={18} aria-hidden="true" />
             طباعة / PDF
           </button>

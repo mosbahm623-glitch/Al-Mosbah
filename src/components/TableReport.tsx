@@ -3,6 +3,7 @@ import { FileSpreadsheet, Printer } from 'lucide-react'
 import { todayText } from '../lib/core/format'
 import type { Kpi, Section } from '../lib/core/tableTypes'
 import { exportTableExcel } from '../lib/export/exportTableExcel'
+import { printAs, reportFileName } from '../lib/export/reportFileName'
 import { usePreparedBy } from '../auth/usePreparedBy'
 import { Kpis, Signatures } from './PaperExtras'
 import DataGrid from './DataGrid'
@@ -24,12 +25,14 @@ export default function TableReport({ title, filename, meta = [], kpis, sections
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const empty = sections.every((s) => s.rows.length === 0)
+  const chosen = (label: string) => meta.find((m) => m.label === label && m.value !== 'كل المشاريع')?.value
+  const saveAs = reportFileName(filename.replace(/^Legacy ERP - |\.xlsx$/g, ''), chosen('المقاول'), chosen('المشروع'))
 
   async function excel() {
     setBusy(true)
     setFailed(false)
     try {
-      await exportTableExcel({ title, sheet: title, filename, meta, kpis, sections })
+      await exportTableExcel({ title, sheet: title, filename: `${saveAs}.xlsx`, meta, kpis, sections })
     } catch {
       setFailed(true)
     }
@@ -40,7 +43,7 @@ export default function TableReport({ title, filename, meta = [], kpis, sections
     <div className="page-stack report-page">
       <div className="report-bar no-print">
         <div className="head-actions">
-          <button className="btn btn-icon" onClick={() => window.print()} disabled={empty}>
+          <button className="btn btn-icon" onClick={() => printAs(saveAs)} disabled={empty}>
             <Printer size={18} aria-hidden="true" />
             طباعة / PDF
           </button>

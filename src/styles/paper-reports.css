@@ -313,6 +313,7 @@ a.btn[aria-disabled='true'] {
   .no-print,
   .topbar,
   .sidebar,
+  .tabbar,
   .scrim {
     display: none !important;
   }

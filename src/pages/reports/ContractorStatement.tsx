@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import TableReport from '../../components/TableReport'
 import type { Cell, Section } from '../../lib/core/tableTypes'
 import { money, monthLabel, periodText, todayISO } from '../../lib/core/format'
@@ -31,6 +31,7 @@ export default function ContractorStatement({
     const ledger = await fetchContractorLedger(id)
     return { data: ledger, error: ledger === null }
   }, [id])
+  const [withMonths, setWithMonths] = useState(true)
   const { data, failed } = useAsync<{ txns: Txn[]; spent: Spent[] }>(load)
 
   const view = useMemo(() => {
@@ -94,14 +95,24 @@ export default function ContractorStatement({
         { label: 'إجمالي المصروفات المسجلة باسمه', value: money(spentTotal), tone: 'err' },
         { label: 'عدد القيود', value: String(spent.length), tone: 'blue' },
       ]}
+      controls={
+        <label className="check">
+          <input type="checkbox" checked={withMonths} onChange={(e) => setWithMonths(e.target.checked)} />
+          التوزيع الشهري
+        </label>
+      }
       sections={[
-        {
-          heading: 'التوزيع الشهري',
-          cols: [{ h: 'الشهر' }, { h: 'عدد القيود', kind: 'int' }, { h: 'المبلغ', kind: 'money' }],
-          rows: months.map((m): Cell[] => [monthLabel(m.month), m.count, m.total]),
-          footer: ['الإجمالي', spent.length, spentTotal],
-          empty: 'مفيش قيود مسجلة باسمه في الفترة دي.',
-        },
+        ...((withMonths
+          ? [
+              {
+                heading: 'التوزيع الشهري',
+                cols: [{ h: 'الشهر' }, { h: 'عدد القيود', kind: 'int' }, { h: 'المبلغ', kind: 'money' }],
+                rows: months.map((m): Cell[] => [monthLabel(m.month), m.count, m.total]),
+                footer: ['الإجمالي', spent.length, spentTotal],
+                empty: 'مفيش قيود مسجلة باسمه في الفترة دي.',
+              },
+            ]
+          : []) as Section[]),
         ...groups.map((g): Section => ({
           heading: `تفاصيل المصروفات: ${g.name}`,
           cols: [

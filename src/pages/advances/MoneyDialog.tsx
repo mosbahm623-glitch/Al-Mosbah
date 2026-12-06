@@ -2,7 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { todayISO } from '../../lib/core/format'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { deleteAdvanceMoney, saveAdvanceMoney, type MoneyKind } from '../../lib/advances/advances'
+import {
+  deleteAdvanceMoney,
+  fetchAdvanceSummaries,
+  saveAdvanceMoney,
+  type AdvanceSummary,
+  type MoneyKind,
+} from '../../lib/advances/advances'
+import { useAsync } from '../../lib/core/useAsync'
 import InstallmentBankField from '../../components/InstallmentBankField'
 import { useInstallmentBanks } from '../../components/useInstallmentBanks'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
@@ -34,6 +41,10 @@ export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onS
   const [amount, setAmount] = useState(row ? String(row.amount) : '')
   const [date, setDate] = useState(() => row?.date ?? todayISO())
   const [notes, setNotes] = useState(row?.notes ?? '')
+  // fixing a payment that went to the wrong person: the custody can be changed while editing
+  const [target, setTarget] = useState(advanceId)
+  const custodies = useAsync<AdvanceSummary[]>(fetchAdvanceSummaries)
+  const holders = (custodies.data ?? []).filter((a) => a.status === 'open' || a.id === advanceId)
   const banks = useInstallmentBanks()
   const [pickedBank, setPickedBank] = useState<string | null>(null)
   // an installment shows the bank it was paid from (picked by name); an old one without a bank may stay without
@@ -60,6 +71,7 @@ export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onS
       [cfg.dateColumn]: date,
       ...(cfg.notes ? { notes: notes.trim() || null } : {}),
       ...(kind === 'installment' && bankId ? { bank_id: bankId } : {}),
+      ...(kind === 'installment' && row && target !== advanceId ? { advance_id: target } : {}),
     }
     const { error: err } = await saveAdvanceMoney(kind, advanceId, values, row?.id)
     setSaving(false)
@@ -96,6 +108,18 @@ export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onS
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </label>
         </div>
+        {kind === 'installment' && row && holders.length > 1 && (
+          <label className="field">
+            العهدة (صاحبها)
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              {holders.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.holder_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {kind === 'installment' && (
           <InstallmentBankField value={bankName} onChange={setPickedBank} banks={banks.list} />
         )}

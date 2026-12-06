@@ -154,6 +154,9 @@ export type Database = {
     Views: { [_ in never]: never }
     Functions: {
       advance_summaries: { Args: never; Returns: Json[] }
+      weekly_summary_settings: { Args: never; Returns: { [key: string]: Json | undefined } }
+      save_weekly_summary_settings: { Args: { p_enabled: boolean; p_admin: boolean; p_owner: boolean }; Returns: undefined }
+      weekly_low_advances: { Args: never; Returns: Json[] }
       advance_alert_settings: { Args: never; Returns: { [key: string]: Json | undefined } }
       save_advance_alert_settings: { Args: { p_admin: boolean; p_holder: boolean; p_owner: boolean; p_rows: Json }; Returns: undefined }
       bank_movements: { Args: { p_bank: string }; Returns: Json[] }

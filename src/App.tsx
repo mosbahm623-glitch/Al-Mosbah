@@ -13,6 +13,7 @@ const AdvanceDetail = lazy(() => import('./pages/advances/AdvanceDetail'))
 const AdvanceReport = lazy(() => import('./pages/advances/AdvanceReport'))
 import NoAccess from './pages/NoAccess'
 const Users = lazy(() => import('./pages/users/Users'))
+const WeeklySummary = lazy(() => import('./pages/reports/WeeklySummary'))
 const Banks = lazy(() => import('./pages/banks/Banks'))
 const BankDetail = lazy(() => import('./pages/banks/BankDetail'))
 const Approvals = lazy(() => import('./pages/approvals/Approvals'))
@@ -49,6 +50,7 @@ function Content({ route }: { route: string }) {
     return <ComingSoon title="الصفحة مش موجودة" />
   if (sectionItem?.module && !can(sectionItem.module)) return <NoAccess />
   if (route === 'users') return <Users />
+  if (route === 'weekly-summary') return <WeeklySummary />
   if (route === 'backup') return <Backup />
   if (route === 'approvals') return <Approvals />
   if (route === 'duplicates') return isAdmin ? <Duplicates /> : <ComingSoon title="الصفحة مش موجودة" />

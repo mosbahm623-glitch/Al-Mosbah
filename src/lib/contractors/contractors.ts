@@ -163,6 +163,10 @@ export async function saveContractorTxn(row: TxnInput, id?: string, items?: DueI
 
 export const deleteContractorTxn = (id: string) => supabase.from('contractor_transactions').delete().eq('id', id)
 
+/** Admin only: renames a contractor. Everything linked to him (entries, dues, payments) follows, as it points at his id. */
+export const renameContractor = (id: string, name: string) =>
+  supabase.from('contractors').update({ name }).eq('id', id).select('id').single()
+
 export type MergeResult = { entries: number; transactions: number; settlements: number }
 
 /** Admin only: moves everything of the `drop` contractors to `keep` and removes the extra names. Null on failure. */

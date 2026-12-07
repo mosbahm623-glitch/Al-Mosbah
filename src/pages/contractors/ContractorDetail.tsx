@@ -8,6 +8,7 @@ import { dateText, money } from '../../lib/core/format'
 import { fetchContractorNames, fetchProjectNames, type Named } from '../../lib/core/lookups'
 import { toCents } from '../../lib/core/money'
 import { useAsync } from '../../lib/core/useAsync'
+import ContractorDialog from './ContractorDialog'
 import ContractorWork from './ContractorWork'
 import TxnDialog from './TxnDialog'
 
@@ -15,7 +16,7 @@ type Dialog = { kind: 'due' | 'payment'; row?: LedgerTxn; project?: string } | n
 
 /** One contractor: what we owe him per project, and every due and payment with a running balance. */
 export default function ContractorDetail({ id }: { id: string }) {
-  const { can } = useAuth()
+  const { can, isAdmin } = useAuth()
   const canEdit = can('contractors', 'edit')
   const names = useAsync<Named[]>(fetchContractorNames)
   const projects = useAsync<Named[]>(fetchProjectNames)
@@ -26,6 +27,7 @@ export default function ContractorDetail({ id }: { id: string }) {
     }, [id]),
   )
   const [dialog, setDialog] = useState<Dialog>(null)
+  const [renaming, setRenaming] = useState(false)
   const name = names.data?.find((c) => c.id === id)?.name
 
   const view = useMemo(() => {
@@ -73,6 +75,12 @@ export default function ContractorDetail({ id }: { id: string }) {
         actions={
           canEdit && (
             <>
+              {isAdmin && (
+                <button className="btn btn-ghost btn-icon" onClick={() => setRenaming(true)}>
+                  <Pencil size={18} aria-hidden="true" />
+                  تعديل الاسم
+                </button>
+              )}
               <button className="btn btn-ghost btn-icon" onClick={() => setDialog({ kind: 'due' })}>
                 <Plus size={18} aria-hidden="true" />
                 مستحق جديد
@@ -185,6 +193,14 @@ export default function ContractorDetail({ id }: { id: string }) {
         {money(view.spent)} ج.م (للعلم بس، مش داخلة في الرصيد).
       </p>
 
+      {renaming && (
+        <ContractorDialog
+          row={{ id, name }}
+          taken={(names.data ?? []).filter((c) => c.id !== id).map((c) => c.name)}
+          onClose={() => setRenaming(false)}
+          onSaved={names.reload}
+        />
+      )}
       {dialog && (
         <TxnDialog
           contractorId={id}

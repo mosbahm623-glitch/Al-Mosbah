@@ -14,7 +14,12 @@ import {
 } from '../advances/advances'
 import { saveBank } from '../banks/banks'
 import { addExpenseItem, createBank, createCategory, createContractor, fetchCategories } from '../entries/catalog'
-import { fetchAllContractorTxns, fetchContractorLedger, saveContractorTxn } from '../contractors/contractors'
+import {
+  fetchAllContractorTxns,
+  fetchContractorLedger,
+  renameContractor,
+  saveContractorTxn,
+} from '../contractors/contractors'
 import {
   deleteEntry,
   fetchApprovedExpenses,
@@ -168,6 +173,12 @@ describe('catalog', () => {
     expect(await createCategory('x')).toBeNull()
     expect(await createContractor('x')).toBeNull()
     expect(await createBank('x')).toBeNull()
+  })
+  it('renames a contractor by id', async () => {
+    plan({ contractors: [ok({ id: 'k1' })] })
+    expect((await renameContractor('k1', 'مقاول جديد')).error).toBeNull()
+    expect(callsOn(0)[0]).toEqual(['update', [{ name: 'مقاول جديد' }]])
+    expect(callsOn(0)).toContainEqual(['eq', ['id', 'k1']])
   })
   it('remembers an expense name under its category', async () => {
     plan({})

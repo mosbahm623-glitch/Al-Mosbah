@@ -68,6 +68,12 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
                     <dd className="tone-text-err">{p.reject_reason}</dd>
                   </div>
                 )}
+                {p.bank && (
+                  <div>
+                    <dt>البنك</dt>
+                    <dd>{p.bank.name}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>سجّلها</dt>
                   <dd>{p.creator?.full_name ?? '—'}</dd>

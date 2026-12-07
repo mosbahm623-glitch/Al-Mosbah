@@ -187,11 +187,12 @@ export type PendingInstallment = {
   created_at: string
   reject_reason: string | null
   advance: { holder_name: string } | null
+  bank: { name: string } | null
   creator: { full_name: string | null } | null
 }
 
 const INSTALLMENT_COLUMNS =
-  'id,advance_id,amount,paid_on,pay_no,bank_id,status,created_at,reject_reason,advance:advances(holder_name),creator:profiles!advance_installments_created_by_fkey(full_name)'
+  'id,advance_id,amount,paid_on,pay_no,bank_id,status,created_at,reject_reason,advance:advances(holder_name),bank:bank_accounts(name),creator:profiles!advance_installments_created_by_fkey(full_name)'
 
 export const fetchInstallmentsByStatus = (status: OpenStatus) =>
   supabase

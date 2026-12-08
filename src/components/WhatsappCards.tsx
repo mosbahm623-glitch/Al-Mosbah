@@ -83,8 +83,26 @@ export default function WhatsappCards() {
     [],
   )
 
+  if (!failed && !items.length) return null
+  // fixed over the page: shown where the admin is looking, however far down the page is scrolled
   return (
-    <>
+    <div
+      style={{
+        position: 'fixed',
+        insetInline: '1rem',
+        bottom: 'calc(1rem + env(safe-area-inset-bottom))',
+        maxWidth: '28rem',
+        maxHeight: '70vh',
+        overflowY: 'auto',
+        marginInline: 'auto',
+        zIndex: 1000,
+        display: 'grid',
+        gap: '0.5rem',
+        boxShadow: '0 8px 30px rgb(0 0 0 / 0.3)',
+        borderRadius: '1rem',
+        background: 'Canvas',
+      }}
+    >
       {failed && (
         <p className="msg msg-error" role="alert" onClick={() => setFailed(false)}>
           رسالة الواتساب ما اتجهزتش، اتأكد من النت (دوس هنا للإخفاء)
@@ -93,6 +111,6 @@ export default function WhatsappCards() {
       {items.map((i) => (
         <Card key={i.key} ready={i.ready} onDone={() => setItems((list) => list.filter((x) => x.key !== i.key))} />
       ))}
-    </>
+    </div>
   )
 }

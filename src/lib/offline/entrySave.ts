@@ -1,3 +1,4 @@
+import { offerWhatsapp } from '../core/whatsappOffer'
 import { uploadInvoices } from '../entries/attachments'
 import { addExpenseItem, type Category } from '../entries/catalog'
 import { isNetworkError, isOnline } from '../net/connection'
@@ -162,5 +163,6 @@ export async function saveEntry(input: SaveInput): Promise<SaveOutcome> {
 
   const created = entry ? undefined : (res.data as { id?: string; seq?: number }[] | null)?.[0]
   const failedPhotos = !entry && created?.id && input.files.length ? await uploadInvoices(created.id, input.files) : 0
+  if (created?.id) offerWhatsapp({ kind: 'entry', id: created.id })
   return { status: 'saved', id: created?.id, seq: created?.seq, failedPhotos }
 }

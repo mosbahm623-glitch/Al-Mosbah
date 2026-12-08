@@ -1,3 +1,4 @@
+import { offerWhatsapp } from '../core/whatsappOffer'
 import { supabase } from '../supabase'
 import { enteredByOf } from '../entries/enteredBy'
 import { STATUS, type OpenStatus, type DecisionStatus } from '../core/status'
@@ -46,6 +47,10 @@ export async function decide(items: { id: string; rev: number }[], status: Decis
   const results = await Promise.all(
     items.map((it) => supabase.from('entries').update(patch).eq('id', it.id).eq('rev', it.rev).select('id')),
   )
+  if (status === STATUS.approved)
+    results.forEach((r, i) => {
+      if (!r.error && r.data?.length) offerWhatsapp({ kind: 'entry', id: items[i].id })
+    })
   const failed = results.some((r) => r.error)
   const done = results.filter((r) => !r.error && (r.data?.length ?? 0) > 0).length
   return { failed, done, skipped: items.length - done - results.filter((r) => r.error).length }
@@ -214,6 +219,10 @@ export async function decideInstallments(
       supabase.from('advance_installments').update(patch).eq('id', it.id).eq('status', it.status).select('id'),
     ),
   )
+  if (status === STATUS.approved)
+    results.forEach((r, i) => {
+      if (!r.error && r.data?.length) offerWhatsapp({ kind: 'custody', id: items[i].id })
+    })
   const failed = results.some((r) => r.error)
   const done = results.filter((r) => !r.error && (r.data?.length ?? 0) > 0).length
   return { failed, done, skipped: items.length - done - results.filter((r) => r.error).length }

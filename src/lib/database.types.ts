@@ -24,6 +24,16 @@ export type Database = {
         { id?: never; user_id: string; kind: string; title: string; body?: string | null; url?: string | null; created_at?: string; read_at?: string | null },
         { read_at?: string | null }
       >
+      contractor_contacts: T<
+        { contractor_id: string; phone: string },
+        { contractor_id: string; phone: string },
+        { contractor_id?: string; phone?: string }
+      >
+      advance_contacts: T<
+        { advance_id: string; phone: string },
+        { advance_id: string; phone: string },
+        { advance_id?: string; phone?: string }
+      >
       push_subscriptions: T<
         { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string },
         { id?: never; user_id: string; endpoint: string; p256dh: string; auth: string; created_at?: string },

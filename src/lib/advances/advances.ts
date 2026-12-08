@@ -1,3 +1,4 @@
+import { offerWhatsapp } from '../core/whatsappOffer'
 import { supabase } from '../supabase'
 import { ENTRY_COLUMNS, type Entry } from '../entries/entryTypes'
 import { type LiveStatus } from '../core/status'
@@ -76,8 +77,21 @@ export const createAdvance = (row: AdvanceInput) => supabase.from('advances').in
 export const setAdvanceStatus = (id: string, status: AdvanceSummary['status']) =>
   supabase.from('advances').update({ status }).eq('id', id)
 
+/** Offers the WhatsApp message for the payment just recorded (shown only if it needs no approval). */
+async function offered<T extends { data: unknown; error: unknown }>(query: PromiseLike<T>) {
+  const r = await query
+  const id = (r.data as { id: string }[] | null)?.[0]?.id
+  if (!r.error && id) offerWhatsapp({ kind: 'custody', id })
+  return r
+}
+
 export const addInstallment = (advanceId: string, amount: number, paidOn: string, bankId: string) =>
-  supabase.from('advance_installments').insert({ advance_id: advanceId, amount, paid_on: paidOn, bank_id: bankId })
+  offered(
+    supabase
+      .from('advance_installments')
+      .insert({ advance_id: advanceId, amount, paid_on: paidOn, bank_id: bankId })
+      .select('id'),
+  )
 
 /** installments: money handed to the holder · returns: money the holder gave back */
 export type MoneyKind = 'installment' | 'return'
@@ -95,7 +109,14 @@ export const saveAdvanceMoney = (
         .from(MONEY_TABLE[kind])
         .update(values as never)
         .eq('id', rowId)
-    : supabase.from(MONEY_TABLE[kind]).insert({ ...values, advance_id: advanceId } as never)
+    : kind === 'installment'
+      ? offered(
+          supabase
+            .from('advance_installments')
+            .insert({ ...values, advance_id: advanceId } as never)
+            .select('id'),
+        )
+      : supabase.from(MONEY_TABLE[kind]).insert({ ...values, advance_id: advanceId } as never)
 
 export const deleteAdvanceMoney = (kind: MoneyKind, rowId: string) =>
   supabase.from(MONEY_TABLE[kind]).delete().eq('id', rowId)

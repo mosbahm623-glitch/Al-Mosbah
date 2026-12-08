@@ -33,6 +33,7 @@ export const LIB_DEPENDENCIES = {
   reports: ['core', 'projects'],
   export: ['core', 'entries', 'projects'],
   offline: ['core', 'entries', 'net'],
+  whatsapp: ['core', 'advances'],
   voice: ['core', 'entries', 'advances', 'projects', 'offline', 'reports', 'users'],
 }
 

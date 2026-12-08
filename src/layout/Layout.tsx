@@ -1,3 +1,4 @@
+import WhatsappCards from '../components/WhatsappCards'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, Command, LogOut, Menu, Moon, Search, Sun } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
@@ -223,6 +224,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <TabBar tabs={tabs} route={route} onClose={close} />
         <OfflineBar />
         <BackupReminder />
+        {isAdmin && <WhatsappCards />}
         {children}
       </main>
       {palette && <CommandPalette onClose={() => setPalette(false)} />}

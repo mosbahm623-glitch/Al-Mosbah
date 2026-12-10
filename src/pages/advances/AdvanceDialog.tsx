@@ -1,8 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { todayISO } from '../../lib/core/format'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { addInstallment, createAdvance, updateAdvance, type AdvanceSummary } from '../../lib/advances/advances'
+import {
+  addInstallment,
+  createAdvance,
+  fetchAdvancePhone,
+  updateAdvance,
+  type AdvanceSummary,
+} from '../../lib/advances/advances'
 import InstallmentBankField from '../../components/InstallmentBankField'
 import { useInstallmentBanks } from '../../components/useInstallmentBanks'
 
@@ -11,6 +17,7 @@ type Props = { advance?: AdvanceSummary; onClose: () => void; onSaved: () => voi
 /** Create a custody (with an optional first installment) or edit its holder / project / notes. */
 export default function AdvanceDialog({ advance, onClose, onSaved }: Props) {
   const [holder, setHolder] = useState(advance?.holder_name ?? '')
+  const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState(advance?.notes ?? '')
   const [first, setFirst] = useState('')
   const banks = useInstallmentBanks()
@@ -19,16 +26,25 @@ export default function AdvanceDialog({ advance, onClose, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
+  useEffect(() => {
+    if (!advance) return
+    void fetchAdvancePhone(advance.id).then(({ data }) => setPhone(data?.holder_phone ?? ''))
+  }, [advance])
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const amount = Number(first || 0)
+    // أرقام عربية → إنجليزية، وإزالة المسافات والشرطات
+    const digits = phone.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '')
+    if (digits && !/^01[0125]\d{8}$/.test(digits))
+      return setError('رقم الواتساب لازم يكون موبايل مصري 11 رقم، زي 01012345678')
     if (!holder.trim()) return setError('اكتب اسم المستلم')
     if (!Number.isFinite(amount) || amount < 0) return setError('المبلغ لازم يكون رقم صحيح')
     const bankId = banks.idOf(bankName)
     if (!advance && amount > 0 && !bankId) return setError('اختار البنك')
     setSaving(true)
     setError(null)
-    const row = { holder_name: holder.trim(), notes: notes.trim() || null }
+    const row = { holder_name: holder.trim(), notes: notes.trim() || null, holder_phone: digits || null }
     if (advance) {
       const { error: err } = await updateAdvance(advance.id, row)
       setSaving(false)
@@ -59,6 +75,16 @@ export default function AdvanceDialog({ advance, onClose, onSaved }: Props) {
         <label className="field">
           اسم المستلم (المهندس)
           <input value={holder} onChange={(e) => setHolder(e.target.value)} required autoFocus />
+        </label>
+        <label className="field">
+          رقم واتساب المهندس
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            dir="ltr"
+            placeholder="01012345678 (اختياري)"
+          />
         </label>
         {!advance && (
           <div className="field-row">

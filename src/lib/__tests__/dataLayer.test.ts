@@ -278,8 +278,8 @@ describe('saving projects and banks', () => {
 describe('custody writes', () => {
   it('creates and edits a custody', async () => {
     plan({ advances: [ok({ id: 'a1' })] })
-    await createAdvance({ holder_name: 'م. أحمد', notes: null })
-    await updateAdvance('a1', { holder_name: 'م. أحمد', notes: 'x' })
+    await createAdvance({ holder_name: 'م. أحمد', notes: null, holder_phone: null })
+    await updateAdvance('a1', { holder_name: 'م. أحمد', notes: 'x', holder_phone: '01012345678' })
     expect(callsOn(0)).toContainEqual(['select', ['id']])
     expect(callsOn(0)).toContainEqual(['single', []])
     expect(callsOn(1)).toContainEqual(['eq', ['id', 'a1']])

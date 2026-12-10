@@ -55,9 +55,9 @@ export type Database = {
         { advance_id?: string; amount?: number; created_at?: string; id?: string; notes?: string | null; returned_on?: string }
       >
       advances: T<
-        { created_at: string; holder_name: string; id: string; notes: string | null; status: string },
-        { created_at?: string; holder_name: string; id?: string; notes?: string | null; status?: string },
-        { created_at?: string; holder_name?: string; id?: string; notes?: string | null; status?: string }
+        { created_at: string; holder_name: string; holder_phone: string | null; id: string; notes: string | null; status: string },
+        { created_at?: string; holder_name: string; holder_phone?: string | null; id?: string; notes?: string | null; status?: string },
+        { created_at?: string; holder_name?: string; holder_phone?: string | null; id?: string; notes?: string | null; status?: string }
       >
       bank_accounts: T<
         { created_at: string; id: string; logo: string | null; name: string; opening_balance: number },

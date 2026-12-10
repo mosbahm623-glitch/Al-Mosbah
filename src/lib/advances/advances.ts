@@ -67,7 +67,9 @@ export const fetchAdvanceEntries = (advanceId: string) =>
     .order('seq', { ascending: false })
     .returns<Entry[]>()
 
-export type AdvanceInput = { holder_name: string; notes: string | null }
+export type AdvanceInput = { holder_name: string; notes: string | null; holder_phone: string | null }
+
+export const fetchAdvancePhone = (id: string) => supabase.from('advances').select('holder_phone').eq('id', id).single()
 
 export const updateAdvance = (id: string, row: AdvanceInput) => supabase.from('advances').update(row).eq('id', id)
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { MessageCircle } from 'lucide-react'
+import { sendCustodyNotice } from '../lib/advances/whatsapp'
 import { prepare, savePhone, type Ready } from '../lib/whatsapp/data'
 import { waLink, waPhone } from '../lib/whatsapp/message'
 import { onOffer } from '../lib/core/whatsappOffer'
@@ -65,7 +66,7 @@ function Card({ ready, onDone }: { ready: Ready; onDone: () => void }) {
   )
 }
 
-/** Admin only: after a payment is approved or recorded, offers its WhatsApp message. Nothing is sent by itself. */
+/** Admin only: after a payment is approved or recorded. Custody payments are sent by themselves; the rest are offered. */
 export default function WhatsappCards() {
   const [items, setItems] = useState<Item[]>([])
   const [failed, setFailed] = useState(false)
@@ -74,11 +75,15 @@ export default function WhatsappCards() {
     () =>
       onOffer((o) => {
         const key = `${o.kind}-${o.id}`
-        void prepare(o)
-          .then((ready) => {
-            if (ready) setItems((list) => [...list.filter((i) => i.key !== key), { key, ready }])
-          })
-          .catch(() => setFailed(true))
+        const offer = () =>
+          prepare(o)
+            .then((ready) => {
+              if (ready) setItems((list) => [...list.filter((i) => i.key !== key), { key, ready }])
+            })
+            .catch(() => setFailed(true))
+        // custody payments go out by themselves; the manual card only shows when that did not work
+        if (o.kind === 'custody') void sendCustodyNotice(o.id).then((sent) => (sent ? undefined : offer()))
+        else void offer()
       }),
     [],
   )

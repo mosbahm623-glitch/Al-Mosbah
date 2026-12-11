@@ -17,7 +17,10 @@ const amountText = (n: number) => new Intl.NumberFormat('en-US', { maximumFracti
 export async function notifyCustodyPayment(advanceId: string, amount: number): Promise<boolean> {
   if (!WHATSAPP_PAYMENT_NOTICE_ENABLED) return false
   try {
-    const [{ data: phoneRow }, { data: sums }] = await Promise.all([fetchAdvancePhone(advanceId), fetchAdvanceSummaries()])
+    const [{ data: phoneRow }, { data: sums }] = await Promise.all([
+      fetchAdvancePhone(advanceId),
+      fetchAdvanceSummaries(),
+    ])
     const phone = phoneRow?.holder_phone
     const adv = sums?.find((a) => a.id === advanceId)
     if (!phone || !adv) return false

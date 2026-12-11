@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   BellOff,
   BellRing,
+  CalendarDays,
   CheckCheck,
   CheckSquare,
   CircleX,
@@ -60,9 +61,11 @@ const KIND: Record<Notice['kind'], { icon: LucideIcon; label: string }> = {
   pending_entry: { icon: CheckSquare, label: 'قيد مستني موافقة' },
   advance_low: { icon: HandCoins, label: 'تنبيه عهدة' },
   rejected: { icon: CircleX, label: 'مرفوض' },
+  weekly_summary: { icon: CalendarDays, label: 'ملخص الأسبوع' },
 }
 function KindIcon({ kind }: { kind: Notice['kind'] }) {
-  const { icon: Icon, label } = KIND[kind]
+  // the database can gain a new kind before this page knows it: show a plain bell instead of crashing the page
+  const { icon: Icon, label } = KIND[kind] ?? { icon: BellRing, label: 'إشعار' }
   return <Icon size={18} aria-label={label} className={`notice-icon notice-${kind}`} />
 }
 

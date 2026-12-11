@@ -3,6 +3,7 @@ import { Check, Pencil, X } from 'lucide-react'
 import StatusChip from '../../components/StatusChip'
 import MoneyDialog from '../advances/MoneyDialog'
 import { decideInstallments, type PendingInstallment } from '../../lib/approvals/approvals'
+import { notifyCustodyPayment } from '../../lib/advances/whatsapp'
 import { notifyApprovalsChanged } from '../../lib/core/events'
 import { dateText, money, timeText } from '../../lib/core/format'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
@@ -34,6 +35,7 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
     if (r.failed) setError('ما اتنفّذش، جرّب تاني')
     else if (r.skipped > 0) setError('الدفعة اتغيّرت من حد تاني، اتحدّثت القايمة، راجعها وبعدين وافق')
     if (r.done > 0) notifyApprovalsChanged()
+    if (status === STATUS.approved && r.done > 0) void notifyCustodyPayment(item.advance_id, item.amount)
     onChanged()
   }
 

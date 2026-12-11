@@ -62,7 +62,8 @@ const KIND: Record<Notice['kind'], { icon: LucideIcon; label: string }> = {
   rejected: { icon: CircleX, label: 'مرفوض' },
 }
 function KindIcon({ kind }: { kind: Notice['kind'] }) {
-  const { icon: Icon, label } = KIND[kind]
+  // the database can gain a new kind before this page knows it: show a plain bell instead of crashing the page
+  const { icon: Icon, label } = KIND[kind] ?? { icon: BellRing, label: 'إشعار' }
   return <Icon size={18} aria-label={label} className={`notice-icon notice-${kind}`} />
 }
 

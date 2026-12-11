@@ -1,7 +1,6 @@
 import type { Module } from '../lib/users/permissions'
 import {
   Bell,
-  CalendarDays,
   CheckSquare,
   DatabaseBackup,
   FileBarChart,
@@ -51,7 +50,6 @@ export const NAV: NavGroup[] = [
       { path: 'approvals', label: 'الموافقات', icon: CheckSquare, adminOnly: true },
       { path: 'users', label: 'المستخدمين', icon: Users, staffOnly: true },
       { path: 'reports', label: 'التقارير والتصدير', icon: FileBarChart, module: 'reports' },
-      { path: 'weekly-summary', label: 'ملخص الأسبوع', icon: CalendarDays, staffOnly: true },
       { path: 'backup', label: 'النسخة الاحتياطية', icon: DatabaseBackup, staffOnly: true },
     ],
   },

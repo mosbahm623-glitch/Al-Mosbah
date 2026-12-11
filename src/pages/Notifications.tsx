@@ -7,6 +7,7 @@ import {
   CircleX,
   FlaskConical,
   HandCoins,
+  Bug,
   TriangleAlert,
   Trash2,
   type LucideIcon,
@@ -60,6 +61,7 @@ const KIND: Record<Notice['kind'], { icon: LucideIcon; label: string }> = {
   pending_entry: { icon: CheckSquare, label: 'قيد مستني موافقة' },
   advance_low: { icon: HandCoins, label: 'تنبيه عهدة' },
   rejected: { icon: CircleX, label: 'مرفوض' },
+  app_error: { icon: Bug, label: 'عطل في التطبيق' },
 }
 function KindIcon({ kind }: { kind: Notice['kind'] }) {
   // the database can gain a new kind before this page knows it: show a plain bell instead of crashing the page

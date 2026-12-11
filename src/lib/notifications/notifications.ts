@@ -2,7 +2,7 @@ import { supabase } from '../supabase'
 
 export type Notice = {
   id: number
-  kind: 'low_balance' | 'test' | 'pending_entry' | 'advance_low' | 'rejected'
+  kind: 'low_balance' | 'test' | 'pending_entry' | 'advance_low' | 'rejected' | 'app_error'
   title: string
   body: string | null
   url: string | null

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { reportError } from '../lib/notifications/errorLog'
 
 async function clearAndReload() {
   try {
@@ -17,6 +18,9 @@ export default class PageErrorBoundary extends Component<{ children: ReactNode }
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  componentDidCatch(error: Error) {
+    reportError(error)
   }
   render() {
     if (!this.state.failed) return this.props.children

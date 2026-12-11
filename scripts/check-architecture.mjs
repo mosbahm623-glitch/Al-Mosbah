@@ -4,7 +4,7 @@
 //   every source file             ->  at most MAX_LINES lines (split a long file by what it does, not by line count)
 //   src/lib/<feature>/           ->  may only import the features listed in LIB_DEPENDENCIES (one direction, no cycles)
 // (src/auth is the one place besides lib that may use the Supabase client: it is the sign-in layer.)
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -22,7 +22,7 @@ export const MAX_LINES = 350
 export const LIB_DEPENDENCIES = {
   net: [],
   core: [],
-  notifications: [],
+  notifications: ['core'],
   banks: ['core'],
   contractors: ['core'],
   users: ['core'],
@@ -60,6 +60,58 @@ export function importsOf(source) {
 
 const isSupabase = (spec) => /(^|\/)lib\/supabase$/.test(spec) || spec.startsWith('@supabase/')
 const isUiLayer = (spec) => /(^|\/)(pages|components|layout)(\/|$)/.test(spec) && spec.startsWith('.')
+
+/** Runtime imports only: a type-only import is erased when the app is built, so it can never make a real cycle. */
+export function runtimeImportsOf(source) {
+  const specs = []
+  for (const m of source.matchAll(/^(?:import|export)\s+(?!type\b)[^'"]*?\bfrom\s*['"]([^'"]+)['"]/gm)) specs.push(m[1])
+  return specs
+}
+
+const resolveImport = (from, spec) => {
+  const base = normalize(join(dirname(from), spec))
+  return [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')].find(
+    (c) => /\.tsx?$/.test(c) && existsSync(c),
+  )
+}
+
+/** Files that import each other in a ring (a -> b -> a): they break in strange ways and are hard to follow. */
+export function findCycles(root = '.') {
+  const files = listSourceFiles(join(root, 'src'))
+  const graph = new Map(
+    files.map((f) => [
+      f,
+      runtimeImportsOf(readFileSync(f, 'utf8'))
+        .filter((spec) => spec.startsWith('.'))
+        .map((spec) => resolveImport(f, spec))
+        .filter(Boolean),
+    ]),
+  )
+  const cycles = []
+  const done = new Set()
+  const visit = (file, path) => {
+    const at = path.indexOf(file)
+    if (at >= 0) return void cycles.push(path.slice(at))
+    if (done.has(file)) return
+    for (const next of graph.get(file) ?? []) visit(next, [...path, file])
+    done.add(file)
+  }
+  for (const f of files) visit(f, [])
+  return cycles
+}
+
+/** Migration numbers that two files share (the old ones are listed: renaming a file that is already applied is riskier than the clash). */
+export const KNOWN_DUPLICATE_MIGRATIONS = ['082']
+
+export function findDuplicateMigrations(root = '.') {
+  const dir = join(root, 'supabase/migrations')
+  const seen = new Map()
+  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+    const number = /^\d+_(\d+)_/.exec(name)?.[1]
+    if (number) seen.set(number, [...(seen.get(number) ?? []), name])
+  }
+  return [...seen].filter(([n, names]) => names.length > 1 && !KNOWN_DUPLICATE_MIGRATIONS.includes(n))
+}
 
 export function findViolations(root = '.') {
   const violations = []
@@ -139,6 +191,20 @@ export function findViolations(root = '.') {
         })
       }
     }
+  }
+  for (const ring of findCycles(root)) {
+    violations.push({
+      file: relative(root, ring[0]),
+      spec: ring.map((f) => relative(root, f)).join(' -> '),
+      message: 'files import each other in a ring: move what they share into a third file',
+    })
+  }
+  for (const [number, names] of findDuplicateMigrations(root)) {
+    violations.push({
+      file: `supabase/migrations (${number})`,
+      spec: names.join(', '),
+      message: 'two migration files have the same number: give the new one the next free number',
+    })
   }
   return violations
 }

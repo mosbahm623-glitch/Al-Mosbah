@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MAX_LINES, findViolations, importsOf } from './check-architecture.mjs'
+import { MAX_LINES, findCycles, findViolations, importsOf, runtimeImportsOf } from './check-architecture.mjs'
 
 let root
 const put = (file, text) => {
@@ -86,5 +86,40 @@ describe('findViolations', () => {
   })
   it('passes on a missing folder instead of crashing', () => {
     expect(findViolations(root)).toEqual([])
+  })
+})
+
+describe('import rings', () => {
+  it('ignores type-only and dynamic imports', () => {
+    expect(
+      runtimeImportsOf(
+        `import type { A } from './a'\nexport type { B } from './b'\nimport './x.css'\nimport { c } from './c'\nconst d = import('./d')`,
+      ),
+    ).toEqual(['./c'])
+  })
+  it('finds two files that import each other, and a longer ring', () => {
+    put('src/pages/a.ts', `import { b } from './b'`)
+    put('src/pages/b.ts', `import { a } from './a'`)
+    put('src/lib/x.ts', `import { y } from './y'`)
+    put('src/lib/y.ts', `import { z } from './z'`)
+    put('src/lib/z.ts', `import { x } from './x'`)
+    expect(findCycles(root)).toHaveLength(2)
+    expect(findViolations(root).filter((v) => /ring/.test(v.message))).toHaveLength(2)
+  })
+  it('does not flag a type-only back reference or a one-way chain', () => {
+    put('src/lib/a.ts', `import { b } from './b'`)
+    put('src/lib/b.ts', `import type { A } from './a'`)
+    expect(findCycles(root)).toEqual([])
+  })
+})
+
+describe('migration numbers', () => {
+  it('flags a new duplicate but accepts the known old one', () => {
+    put('supabase/migrations/20261208_082_a.sql', '')
+    put('supabase/migrations/20261210_082_b.sql', '')
+    expect(findViolations(root)).toEqual([])
+    put('supabase/migrations/20261211_090_a.sql', '')
+    put('supabase/migrations/20261212_090_b.sql', '')
+    expect(findViolations(root)[0].message).toMatch(/same number/)
   })
 })

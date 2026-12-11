@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { registerSW } from 'virtual:pwa-register'
+import { reportError } from './lib/notifications/errorLog'
 
 // a new version installs in the background and reloads the app by itself, so the installed phone app never keeps showing an old one
 registerSW({ immediate: true })
@@ -53,6 +54,20 @@ window.addEventListener('unhandledrejection', (e) => {
     e.preventDefault()
     void recover()
   }
+})
+
+// anything else that breaks outside a page (a failed click handler, a rejected request nobody caught) is reported too;
+// the old-version file errors above are not bugs, and a browser's harmless resize warning is ignored
+window.addEventListener('error', (e) => {
+  if (e.error && !/ResizeObserver/i.test(e.message)) reportError(e.error)
+})
+window.addEventListener('unhandledrejection', (e) => {
+  if (
+    !/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(
+      String(e.reason?.message ?? e.reason),
+    )
+  )
+    reportError(e.reason)
 })
 
 createRoot(document.getElementById('root')!).render(

@@ -82,5 +82,11 @@ Deno.serve(async (req) => {
   })
   const out = await res.json().catch(() => ({}))
   if (!res.ok) return reply({ error: 'whatsapp_failed', detail: out?.error?.message ?? null }, 502)
-  return reply({ ok: true, message_id: out?.messages?.[0]?.id ?? null })
+  const messageId: string | null = out?.messages?.[0]?.id ?? null
+  if (messageId) {
+    // log it so whatsapp-webhook can follow its delivery; a failed log must not hide that the message went out
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    await admin.from('whatsapp_messages').insert({ message_id: messageId, template: body.template, to_phone: to })
+  }
+  return reply({ ok: true, message_id: messageId })
 })

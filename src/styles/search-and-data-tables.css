@@ -313,6 +313,7 @@
 }
 .notice-push {
   display: grid;
+  padding: 1rem;
   gap: 0.6rem;
   justify-items: start;
 }

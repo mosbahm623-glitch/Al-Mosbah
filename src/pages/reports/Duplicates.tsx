@@ -50,7 +50,7 @@ export default function Duplicates() {
       {data && rows.length === 0 && <div className="card empty">مفيش قيود متطابقة.</div>}
       {rows.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table dup-table">
             <thead>
               <tr>
                 <th>التاريخ</th>
@@ -65,7 +65,9 @@ export default function Duplicates() {
             <tbody>
               {rows.map((g) => (
                 <tr key={`${g.entry_date}-${g.kind}-${g.amount}-${g.entries[0].seq}`}>
-                  <td className="num muted">{dateText(g.entry_date)}</td>
+                  <td data-label="التاريخ" className="num muted">
+                    {dateText(g.entry_date)}
+                  </td>
                   <td className="strong">
                     {g.kind === 'income' ? g.category || g.item : `${g.category} · ${g.item ?? ''}`}
                     <span className="sub">
@@ -75,11 +77,19 @@ export default function Duplicates() {
                       {isConsecutivePair(g) && <span className="chip chip-warn"> متتالية</span>}
                     </span>
                   </td>
-                  <td>{g.project ?? '—'}</td>
-                  <td className="num">{money(g.amount)}</td>
-                  <td className="num">{g.n}</td>
-                  <td className="num strong">{money(extraAmount(g))}</td>
-                  <td className="num small">{g.entries.map((e) => e.seq).join(' ، ')}</td>
+                  <td data-label="المشروع">{g.project ?? '—'}</td>
+                  <td data-label="المبلغ" className="num">
+                    {money(g.amount)}
+                  </td>
+                  <td data-label="العدد" className="num">
+                    {g.n}
+                  </td>
+                  <td data-label="الزيادة" className="num strong">
+                    {money(extraAmount(g))}
+                  </td>
+                  <td data-label="أرقام القيود" className="num small">
+                    {g.entries.map((e) => e.seq).join(' ، ')}
+                  </td>
                 </tr>
               ))}
             </tbody>

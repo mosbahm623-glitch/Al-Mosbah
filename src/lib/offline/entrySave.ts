@@ -53,6 +53,7 @@ export type SaveError =
   | 'bank'
   | 'bank-denied'
   | 'bank-required'
+  | 'pending'
   | 'reason'
   | 'offline-edit'
   | 'failed'
@@ -157,6 +158,7 @@ export async function saveEntry(input: SaveInput): Promise<SaveOutcome> {
     const message = (res.error as { message?: string }).message ?? ''
     if (message.includes('bank not allowed')) return fail('bank-denied')
     if (message.includes('bank required')) return fail('bank-required')
+    if (message.includes('change already pending')) return fail('pending')
     return fail(isNetworkError(res.error) ? 'offline-edit' : 'failed')
   }
   if (entry && res.data !== true) return fail('changed')

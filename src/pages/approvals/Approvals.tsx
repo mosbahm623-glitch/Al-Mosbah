@@ -19,6 +19,8 @@ import { money, todayISO } from '../../lib/core/format'
 import ApprovalFilters from './ApprovalFilters'
 import EntryApprovalCard from './EntryApprovalCard'
 import InstallmentApprovals from './InstallmentApprovals'
+import ChangeApprovals from './ChangeApprovals'
+import { fetchChangeRequests, type ChangeRequest } from '../../lib/approvals/changes'
 import ApprovalsReport from './ApprovalsReport'
 import DeletedList from './DeletedList'
 import { useAuth } from '../../auth/AuthProvider'
@@ -59,6 +61,13 @@ export default function Approvals() {
     ),
   )
   const paymentRows = payments.data ?? []
+  const changes = useAsync<ChangeRequest[]>(
+    useCallback(
+      () => (tab === 'pending' ? fetchChangeRequests() : Promise.resolve({ data: [] as ChangeRequest[], error: null })),
+      [tab],
+    ),
+  )
+  const changeRows = changes.data ?? []
   const [day, setDay] = useState(todayISO)
   const [busy, setBusy] = useState(false)
   const guard = useSubmitGuard()
@@ -167,7 +176,7 @@ export default function Approvals() {
       {error && <p className="msg msg-error">{error}</p>}
       {!other && list.failed && <p className="msg msg-error">مقدرناش نحمّل الموافقات، جرّب تاني</p>}
       {!other && list.loading && !list.data && <p className="muted">جارٍ التحميل...</p>}
-      {!other && list.data && payments.data && all.length === 0 && paymentRows.length === 0 && (
+      {!other && list.data && payments.data && all.length === 0 && paymentRows.length + changeRows.length === 0 && (
         <div className="card empty">{tab === 'pending' ? 'مفيش حاجة مستنية موافقة.' : 'مفيش قيود مرفوضة.'}</div>
       )}
 
@@ -237,6 +246,16 @@ export default function Approvals() {
             />
           ))}
         </div>
+      )}
+
+      {tab === 'pending' && (
+        <ChangeApprovals
+          rows={changeRows}
+          onChanged={() => {
+            changes.reload()
+            list.reload()
+          }}
+        />
       )}
 
       {!other && <InstallmentApprovals rows={paymentRows} onChanged={payments.reload} />}

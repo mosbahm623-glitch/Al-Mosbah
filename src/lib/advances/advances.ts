@@ -129,3 +129,19 @@ export const transferBetweenAdvances = (from: string, to: string, amount: number
 
 /** Admin only: removes both sides of a transfer. */
 export const cancelAdvanceTransfer = (id: string) => supabase.rpc('cancel_advance_transfer', { p_id: id })
+
+/** The owner cannot write a return himself: it becomes a request that waits for the admin. */
+export const requestReturnChange = (
+  action: 'add' | 'edit' | 'delete',
+  advanceId: string,
+  rowId?: string,
+  values?: { amount: number; returned_on: string; notes: string | null },
+) =>
+  supabase.rpc('request_return_change', {
+    p_action: action,
+    p_advance: advanceId,
+    p_return: rowId ?? null,
+    p_amount: values?.amount ?? null,
+    p_date: values?.returned_on ?? null,
+    p_notes: values?.notes ?? null,
+  })

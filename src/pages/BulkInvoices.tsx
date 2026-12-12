@@ -109,12 +109,12 @@ export default function BulkInvoices() {
           type="search"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="ابحث جوه المشروع: رقم القيد أو المبلغ أو البند أو المقاول"
+          placeholder="ابحث بالرقم أو المبلغ أو المقاول"
           aria-label="بحث جوه المشروع"
           autoComplete="off"
           disabled={!projectId}
         />
-        <label className="small">
+        <label className="check">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> من غير
           فاتورة بس
         </label>

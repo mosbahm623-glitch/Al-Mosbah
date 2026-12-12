@@ -161,7 +161,8 @@ export default function Projects() {
                   {p.budget > 0 && <Progress percent={percentOf(p)} over={isOver(p)} />}
                   <div className="proj-card-line muted small">
                     <span>
-                      مصروف {money(p.expenses)} من {money(p.budget)}
+                      مصروف {money(p.expenses)}
+                      {p.budget > 0 && ` من ${money(p.budget)}`}
                     </span>
                     {p.budget > 0 && (
                       <span className={isOver(p) ? 'tone-text-err strong' : 'strong'}>{percentOf(p)}%</span>

@@ -301,6 +301,18 @@
   gap: 12px;
   align-items: end;
 }
+.appr-filters-toggle {
+  display: none;
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .appr-filters-toggle {
+    display: inline-flex;
+  }
+  .appr-filters:not(.is-open) {
+    display: none;
+  }
+}
 .appr-filters select {
   min-height: 44px;
   font: inherit;

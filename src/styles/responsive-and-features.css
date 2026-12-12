@@ -432,3 +432,61 @@
   padding: 6px 4px;
   border-bottom: 1px solid var(--line, #e5e2da);
 }
+
+/* the backup card: its text and button keep the same side space as the card's title */
+.panel.backup {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+}
+.panel.backup > .panel-head {
+  justify-self: stretch;
+}
+.panel.backup > :not(.panel-head) {
+  margin-inline: 1.1rem;
+}
+
+/* identical entries on a phone: one card per group, so the statement and every entry number can be read */
+@media (max-width: 640px) {
+  .table.dup-table {
+    display: block;
+    min-width: 0;
+  }
+  .table.dup-table thead {
+    display: none;
+  }
+  .table.dup-table tbody {
+    display: block;
+  }
+  .table.dup-table tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .table.dup-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .table.dup-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  /* the وارد / مصروف mark stays on the card (compact tables hide the second line) */
+  .table.dup-table .sub {
+    display: inline-block;
+  }
+  .table.dup-table td.strong:not(.num) {
+    order: -1;
+    max-width: none;
+    white-space: normal;
+  }
+}

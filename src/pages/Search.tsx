@@ -48,7 +48,7 @@ function SearchView({ q }: { q: string }) {
             type="search"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="مثلاً: 1500 أو كهرباء أو اسم مقاول"
+            placeholder="رقم أو مبلغ أو كلمة"
             aria-label="بحث في القيود"
             autoComplete="off"
           />

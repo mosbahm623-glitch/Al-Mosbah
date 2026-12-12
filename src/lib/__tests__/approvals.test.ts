@@ -129,15 +129,18 @@ describe('countPending', () => {
   it('counts the entries and the custody payments that wait (the red badge)', async () => {
     const entries = query({ count: 4 })
     const payments = query({ count: 2 })
-    from.mockReturnValueOnce(entries.query).mockReturnValueOnce(payments.query)
-    expect(await countPending()).toBe(6)
+    from
+      .mockReturnValueOnce(entries.query)
+      .mockReturnValueOnce(payments.query)
+      .mockReturnValueOnce(query({ count: 1 }).query)
+    expect(await countPending()).toBe(7)
     expect(from).toHaveBeenCalledWith('entries')
     expect(from).toHaveBeenCalledWith('advance_installments')
     expect(entries.calls).toContainEqual(['eq', ['status', 'pending']])
     expect(payments.calls).toContainEqual(['eq', ['status', 'pending']])
   })
   it('is zero when the counts are missing (request failed)', async () => {
-    from.mockReturnValueOnce(query({ count: null }).query).mockReturnValueOnce(query({ count: null }).query)
+    from.mockReturnValue(query({ count: null }).query)
     expect(await countPending()).toBe(0)
   })
 })

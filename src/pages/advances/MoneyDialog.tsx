@@ -5,6 +5,7 @@ import FormActions from '../../components/FormActions'
 import {
   deleteAdvanceMoney,
   fetchAdvanceSummaries,
+  requestReturnChange,
   saveAdvanceMoney,
   type AdvanceSummary,
   type MoneyKind,
@@ -13,6 +14,7 @@ import { useAsync } from '../../lib/core/useAsync'
 import InstallmentBankField from '../../components/InstallmentBankField'
 import { useInstallmentBanks } from '../../components/useInstallmentBanks'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
+import { useAuth } from '../../auth/AuthProvider'
 
 type Row = { id: string; amount: number; date: string; notes?: string | null; bankId?: string | null }
 
@@ -36,8 +38,15 @@ const CONFIG = {
   return: { dateColumn: 'returned_on', add: 'رد عهدة', edit: 'تعديل المرتجع', notes: true },
 } as const
 
+const requestError = (message: string, fallback: string) =>
+  message.includes('change already pending') ? 'فيه طلب على المرتجع ده مستني موافقة الأدمن' : fallback
+
 export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onSaved }: Props) {
   const cfg = CONFIG[kind]
+  const { isAdmin } = useAuth()
+  // a return from anyone but the admin is a request: nothing changes until he approves it
+  const asRequest = kind === 'return' && !isAdmin
+  const [sent, setSent] = useState(false)
   const [amount, setAmount] = useState(row ? String(row.amount) : '')
   const [date, setDate] = useState(() => row?.date ?? todayISO())
   const [notes, setNotes] = useState(row?.notes ?? '')
@@ -73,9 +82,16 @@ export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onS
       ...(kind === 'installment' && bankId ? { bank_id: bankId } : {}),
       ...(kind === 'installment' && row && target !== advanceId ? { advance_id: target } : {}),
     }
-    const { error: err } = await saveAdvanceMoney(kind, advanceId, values, row?.id)
+    const { error: err } = asRequest
+      ? await requestReturnChange(row ? 'edit' : 'add', advanceId, row?.id, {
+          amount: value,
+          returned_on: date,
+          notes: notes.trim() || null,
+        })
+      : await saveAdvanceMoney(kind, advanceId, values, row?.id)
     setSaving(false)
-    if (err) return setError('ما اتحفظش، جرّب تاني')
+    if (err) return setError(requestError(err.message, 'ما اتحفظش، جرّب تاني'))
+    if (asRequest) return setSent(true)
     onSaved()
     onClose()
   }
@@ -88,12 +104,29 @@ export default function MoneyDialog({ advanceId, holder, kind, row, onClose, onS
     if (!row) return
     if (!confirmDelete) return setConfirmDelete(true)
     setSaving(true)
-    const { error: err } = await deleteAdvanceMoney(kind, row.id)
+    const { error: err } = asRequest
+      ? await requestReturnChange('delete', advanceId, row.id)
+      : await deleteAdvanceMoney(kind, row.id)
     setSaving(false)
-    if (err) return setError('ما اتحذفش، جرّب تاني')
+    if (err) return setError(requestError(err.message, 'ما اتحذفش، جرّب تاني'))
+    if (asRequest) return setSent(true)
     onSaved()
     onClose()
   }
+
+  if (sent)
+    return (
+      <Dialog title="الطلب اتبعت" subtitle={holder} onClose={onClose}>
+        <p className="msg msg-ok" role="status">
+          مستني موافقة الأدمن، ومفيش حاجة هتتغيّر قبلها.
+        </p>
+        <div className="dialog-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            تمام
+          </button>
+        </div>
+      </Dialog>
+    )
 
   return (
     <Dialog title={row ? cfg.edit : cfg.add} subtitle={holder} onClose={onClose}>

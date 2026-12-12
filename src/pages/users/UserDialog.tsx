@@ -291,7 +291,7 @@ export default function UserDialog({ user, advances, banks, projects, isSelf, on
                   />
                   <span>
                     <b>يعدّل قيوده بعد الموافقة عليها</b>
-                    <small>القيد يفضل معتمد، وبيوصلك إشعار بالتغيير والسبب.</small>
+                    <small>التعديل مايتنفّذش إلا بعد موافقتك.</small>
                   </span>
                 </label>
               </div>

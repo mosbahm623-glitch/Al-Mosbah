@@ -9,6 +9,15 @@ type T<R, I, U, Rels extends Rel[] = []> = { Row: R; Insert: I; Update: U; Relat
 export type Database = {
   public: {
     Tables: {
+      change_requests: T<
+        { id: string; target: string; action: string; entry_id: string | null; return_id: string | null; advance_id: string | null; old_data: Json; new_data: Json; base_rev: number | null; reason: string | null; status: string; reject_reason: string | null; created_by: string; created_at: string; decided_by: string | null; decided_at: string | null },
+        { id?: never },
+        { id?: never },
+        [
+          { foreignKeyName: 'change_requests_advance_id_fkey'; columns: ['advance_id']; isOneToOne: false; referencedRelation: 'advances'; referencedColumns: ['id'] },
+          { foreignKeyName: 'change_requests_created_by_fkey'; columns: ['created_by']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
+        ]
+      >
       project_shares: T<
         { id: string; project_id: string; token: string; created_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; show_seq: boolean; show_date: boolean },
         { id?: string; project_id: string; token?: string; created_by?: string | null; created_at?: string; expires_at?: string | null; revoked_at?: string | null; show_seq?: boolean; show_date?: boolean },
@@ -177,6 +186,8 @@ export type Database = {
       merge_contractors: { Args: { p_keep: string; p_drop: string[] }; Returns: Json }
       merge_categories: { Args: { p_keep: string; p_drop: string[] }; Returns: Json }
       cancel_advance_transfer: { Args: { p_id: string }; Returns: undefined }
+      decide_change: { Args: { p_id: string; p_approve: boolean; p_reason?: string | null }; Returns: boolean }
+      request_return_change: { Args: { p_action: string; p_advance: string; p_return?: string | null; p_amount?: number | null; p_date?: string | null; p_notes?: string | null }; Returns: boolean }
       delete_entry: { Args: { p_id: string; p_rev: number; p_reason: string }; Returns: boolean }
       edit_entry: { Args: { p_id: string; p_rev: number; p_reason: string; p_row: Json }; Returns: boolean }
       restore_entry: { Args: { p_id: string }; Returns: boolean }

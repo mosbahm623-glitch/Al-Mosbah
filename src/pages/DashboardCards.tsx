@@ -16,7 +16,7 @@ export function AttentionCards() {
 function PendingCard() {
   const { data } = useAsync(fetchPendingSummary)
   if (!data) return null
-  const count = data.entries.count + data.payments.count
+  const count = data.entries.count + data.payments.count + data.changes
   const total = data.entries.total + data.payments.total
   return (
     <a className="tile" href="#/approvals" style={link}>
@@ -33,7 +33,7 @@ function PendingCard() {
       <div className="muted small">
         {count === 0
           ? 'مفيش حاجة مستنية'
-          : `${data.entries.count} قيد (${money(data.entries.total)}) · ${data.payments.count} دفعة عهد (${money(data.payments.total)})`}
+          : `${data.entries.count} قيد (${money(data.entries.total)}) · ${data.payments.count} دفعة عهد (${money(data.payments.total)})${data.changes ? ` · ${data.changes} طلب تعديل` : ''}`}
       </div>
     </a>
   )

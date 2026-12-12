@@ -18,6 +18,7 @@ export const SAVE_ERRORS: Record<Exclude<SaveError, 'changed'>, string> = {
   'contractor-choice': 'اختار المقاول، أو علّم على «بدون مقاول»',
   photo: 'ضيف صورة الفاتورة (أو سكرين شوت التحويل)، أو علّم على «بدون فاتورة»',
   bank: 'ما قدرناش نحفظ اسم البنك، جرّب تاني',
+  pending: 'فيه طلب على القيد ده مستني موافقة الأدمن',
   'bank-required': 'اختار البنك',
   'bank-denied': 'البنك ده مش من البنوك المسموحة ليك. اختار من القايمة أو كلّم الأدمن',
   reason: 'اكتب سبب التعديل',
@@ -28,3 +29,11 @@ export const SAVE_ERRORS: Record<Exclude<SaveError, 'changed'>, string> = {
 
 export const CHANGED =
   'القيد ده اتغيّر (أو اتمسح) من حد تاني من وقت ما فتحته. اقفل النافذة وافتحه تاني عشان تشوف آخر نسخة وبعدين عدّل.'
+
+/** The save button: `status` is that of the entry being edited, and undefined for a new one. */
+export function submitLabel(saving: boolean, status: string | undefined, isAdmin: boolean) {
+  if (saving) return 'جارٍ الحفظ...'
+  if (!status) return 'حفظ القيد'
+  if (isAdmin) return 'حفظ التعديل'
+  return status === 'approved' ? 'إرسال طلب التعديل' : 'حفظ وإعادة إرسال'
+}

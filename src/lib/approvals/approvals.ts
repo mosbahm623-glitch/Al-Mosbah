@@ -150,16 +150,17 @@ export function summarize(rows: PendingEntry[]) {
 
 /** Everything waiting for the admin: entries and custody payments (this is the number on the red badge). */
 export async function countPending() {
-  const [entries, payments] = await Promise.all([
+  const [entries, payments, changes] = await Promise.all([
     supabase.from('entries').select('id', { count: 'exact', head: true }).eq('status', STATUS.pending),
     supabase.from('advance_installments').select('id', { count: 'exact', head: true }).eq('status', STATUS.pending),
+    supabase.from('change_requests').select('id', { count: 'exact', head: true }).eq('status', STATUS.pending),
   ])
-  return (entries.count ?? 0) + (payments.count ?? 0)
+  return (entries.count ?? 0) + (payments.count ?? 0) + (changes.count ?? 0)
 }
 
 /** What is waiting for the admin: how many and how much, entries and custody payments apart. */
 export async function fetchPendingSummary() {
-  const [entries, payments] = await Promise.all([
+  const [entries, payments, changes] = await Promise.all([
     supabase
       .from('entries')
       .select('amount')
@@ -167,6 +168,7 @@ export async function fetchPendingSummary() {
       .is('deleted_at', null)
       .returns<{ amount: number }[]>(),
     supabase.from('advance_installments').select('amount').eq('status', STATUS.pending).returns<{ amount: number }[]>(),
+    supabase.from('change_requests').select('id', { count: 'exact', head: true }).eq('status', STATUS.pending),
   ])
   if (entries.error || payments.error) return { data: null, error: entries.error ?? payments.error }
   const total = (rows: { amount: number }[] | null) => (rows ?? []).reduce((s, r) => s + Number(r.amount), 0)
@@ -174,6 +176,7 @@ export async function fetchPendingSummary() {
     data: {
       entries: { count: entries.data?.length ?? 0, total: total(entries.data) },
       payments: { count: payments.data?.length ?? 0, total: total(payments.data) },
+      changes: changes.count ?? 0,
     },
     error: null,
   }

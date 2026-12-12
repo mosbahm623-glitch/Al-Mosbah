@@ -5,6 +5,8 @@ import { notifyApprovalsChanged } from '../../lib/core/events'
 import { useAuth } from '../../auth/AuthProvider'
 import InvoiceLink from '../../components/InvoiceLink'
 import StatusChip, { EntryFlag } from '../../components/StatusChip'
+import { fetchEntriesAwaitingChange } from '../../lib/approvals/changes'
+import { useAsync } from '../../lib/core/useAsync'
 import CategoryStrip from '../../components/CategoryStrip'
 import Pager from '../../components/Pager'
 import Segmented from '../../components/Segmented'
@@ -28,6 +30,8 @@ export default function EntryList({ entries, canEdit, onEdit, onRestored }: Prop
   const { isAdmin, canTouch } = useAuth()
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('all')
   const [category, setCategory] = useState<string | null>(null)
+  const waiting = useAsync(fetchEntriesAwaitingChange)
+  const awaiting = new Set((waiting.data ?? []).map((r) => r.entry_id))
   async function restore(id: string) {
     if (await restoreEntry(id)) notifyApprovalsChanged()
     onRestored?.()
@@ -143,6 +147,7 @@ export default function EntryList({ entries, canEdit, onEdit, onRestored }: Prop
                           {e.deleteReason && <span className="small"> · السبب: {e.deleteReason}</span>}
                         </>
                       )}
+                      {awaiting.has(e.id) && <span className="sub tone-text-err">عليه طلب مستني موافقة</span>}
                       <span className="sub">
                         {[e.category, e.contractor?.name, e.bank?.name].filter(Boolean).join(' · ')}
                       </span>

@@ -10,7 +10,7 @@ import InvoiceField from './InvoiceField'
 import BankPicker from './BankPicker'
 import VoiceButton from './VoiceButton'
 import { saveEntry } from '../lib/offline/entrySave'
-import { CHANGED, SAVE_ERRORS } from './entryDialogText'
+import { CHANGED, SAVE_ERRORS, submitLabel } from './entryDialogText'
 import { useAsync } from '../lib/core/useAsync'
 import { useSubmitGuard } from '../lib/core/useSubmitGuard'
 import { fetchBankNames, fetchContractorNames, fetchMyBankIds, type BankChoice, type Named } from '../lib/core/lookups'
@@ -18,6 +18,7 @@ import { isRefund } from '../lib/entries/entryKind'
 import type { ProjectSummary } from '../lib/projects/projects'
 import { useEntryProjects } from '../lib/projects/useEntryProjects'
 import { EntryAmountFields, EntryProjectField, IncomeLabelField, KindField, ReasonField } from './EntryFormParts'
+import ApprovalNote from './ApprovalNote'
 import type { Entry } from '../lib/entries/entryTypes'
 import { STATUS } from '../lib/core/status'
 
@@ -91,6 +92,9 @@ export default function EntryDialog({
   const [reason, setReason] = useState('')
   const [done, setDone] = useState<string | null>(null)
   const fromAdvance = Boolean(advanceId ?? entry?.advance_id)
+  // changing or deleting an approved entry is a request for everyone but the admin
+  const asRequest = !isAdmin && entry?.status === STATUS.approved
+  const [sent, setSent] = useState(false)
   // a new entry from a custody or an owner needs its photo, and a contractor (or «بدون مقاول»)
   const strict = !entry && (fromAdvance || isOwner)
 
@@ -121,9 +125,13 @@ export default function EntryDialog({
     setError(null)
     const { data, error: err } = await deleteEntry(entry.id, entry.rev, reason.trim())
     setSaving(false)
-    if (err) return setError('القيد ما اتحذفش، جرّب تاني')
+    if (err)
+      return setError(
+        err.message.includes('change already pending') ? SAVE_ERRORS.pending : 'القيد ما اتحذفش، جرّب تاني',
+      )
     if (!data) return setError(CHANGED)
     onSaved()
+    if (asRequest) return setSent(true)
     onClose()
   }
 
@@ -180,6 +188,7 @@ export default function EntryDialog({
     if (r.status === 'error') return setError(r.error === 'changed' ? CHANGED : SAVE_ERRORS[r.error])
     attemptId.current = null // saved or kept on the device: the next entry is a new try
     onSaved()
+    if (asRequest) return setSent(true)
     if (r.status === 'queued') {
       if (!inline) return onClose()
       return resetForNext('مفيش نت: القيد اتحفظ على جهازك وهيتبعت لوحده لما النت يرجع')
@@ -285,7 +294,7 @@ export default function EntryDialog({
         <p className="msg msg-error span-2">اترفض القيد ده. السبب: {entry.reject_reason}</p>
       )}
       {isStaff && entry && <EntryHistory entryId={entry.id} />}
-      {!isAdmin && <p className="msg span-2 muted">القيد هيروح للأدمن للموافقة، وبعدها بس هيتحسب في الأرقام.</p>}
+      <ApprovalNote isAdmin={isAdmin} asRequest={asRequest} sent={sent} />
       {confirmDelete && (
         <ReasonField
           label="سبب الحذف"
@@ -302,23 +311,17 @@ export default function EntryDialog({
         </p>
       )}
       <div className="dialog-actions span-2">
-        {!locked && !savedId && (
+        {!locked && !savedId && !sent && (
           <button className="btn" disabled={saving}>
-            {saving
-              ? 'جارٍ الحفظ...'
-              : entry
-                ? isAdmin || entry.status === STATUS.approved
-                  ? 'حفظ التعديل'
-                  : 'حفظ وإعادة إرسال'
-                : 'حفظ القيد'}
+            {submitLabel(saving, entry?.status, isAdmin)}
           </button>
         )}
         {!inline && (
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {savedId ? 'إغلاق' : 'إلغاء'}
+            {savedId || sent ? 'إغلاق' : 'إلغاء'}
           </button>
         )}
-        {mayDelete && (
+        {mayDelete && !sent && (
           <button
             type="button"
             className="btn btn-danger"

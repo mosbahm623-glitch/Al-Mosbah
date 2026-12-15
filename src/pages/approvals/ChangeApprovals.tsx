@@ -28,6 +28,10 @@ const FIELDS: [keyof ChangeData, string][] = [
   ['notes', 'ملاحظات'],
 ]
 
+type Line = { label: string; value?: string; was?: string; now?: string }
+
+const ALWAYS: (keyof ChangeData)[] = ['project_id', 'bank_id']
+
 /** Edits and deletions of approved entries, and custody returns, that wait for the admin. */
 export default function ChangeApprovals({ rows, onChanged }: Props) {
   const [busy, setBusy] = useState(false)
@@ -54,17 +58,20 @@ export default function ChangeApprovals({ rows, onChanged }: Props) {
     return String(v)
   }
 
-  /** an edit shows only what differs; the others show the whole row */
-  function lines(r: ChangeRequest) {
+  /** project and bank always show; an edit shows what it was and what it became */
+  function lines(r: ChangeRequest): Line[] {
     const before = r.old_data ?? {}
     const after = r.new_data ?? {}
-    const data = r.action === 'add' ? after : before
-    return FIELDS.filter(([k]) =>
-      r.action === 'edit' ? k in after && before[k] !== after[k] : data[k] !== null && data[k] !== undefined,
-    ).map(([k, label]) => ({
-      label,
-      value: r.action === 'edit' ? `من ${show(k, before)} إلى ${show(k, after)}` : show(k, data),
-    }))
+    const base = r.action === 'add' ? after : before
+    const order = [...FIELDS].sort(([a], [b]) => (ALWAYS.includes(b) ? 1 : 0) - (ALWAYS.includes(a) ? 1 : 0))
+    return order.flatMap(([k, label]): Line[] => {
+      if (r.action === 'edit' && k in after && before[k] !== after[k]) {
+        return [{ label, was: show(k, before), now: show(k, after) }]
+      }
+      if (ALWAYS.includes(k)) return [{ label, value: show(k, { ...before, ...after }) }]
+      if (r.action === 'edit') return []
+      return base[k] !== null && base[k] !== undefined ? [{ label, value: show(k, base) }] : []
+    })
   }
 
   function act(id: string, approve: boolean, why?: string) {
@@ -99,12 +106,22 @@ export default function ChangeApprovals({ rows, onChanged }: Props) {
                 </div>
                 <h2 className="appr-title">{name}</h2>
                 <dl className="appr-meta">
-                  {lines(r).map((l) => (
-                    <div key={l.label}>
-                      <dt>{l.label}</dt>
-                      <dd>{l.value}</dd>
-                    </div>
-                  ))}
+                  {lines(r).map((l) =>
+                    l.was !== undefined ? (
+                      <div key={l.label} className="appr-diff">
+                        <dt>{l.label}</dt>
+                        <dd>
+                          <span className="appr-was">كانت: {l.was}</span>
+                          <span className="appr-now">بقت: {l.now}</span>
+                        </dd>
+                      </div>
+                    ) : (
+                      <div key={l.label}>
+                        <dt>{l.label}</dt>
+                        <dd>{l.value}</dd>
+                      </div>
+                    ),
+                  )}
                   {r.reason && (
                     <div>
                       <dt>سبب الطلب</dt>

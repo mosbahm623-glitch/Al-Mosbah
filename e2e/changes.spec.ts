@@ -20,7 +20,8 @@ test('the admin approves a request to change an approved entry', async ({ page }
   await signIn(page)
   await page.goto('/#/approvals')
   const card = page.getByRole('region', { name: 'طلبات التعديل والمسح' })
-  await expect(card.getByText('من 1,000 ج.م إلى 1,500 ج.م')).toBeVisible()
+  await expect(card.getByText('كانت: 1,000 ج.م')).toBeVisible()
+  await expect(card.getByText('بقت: 1,500 ج.م')).toBeVisible()
   if (process.env.SHOT) {
     await card.scrollIntoViewIfNeeded()
     await page.screenshot({ path: process.env.SHOT })

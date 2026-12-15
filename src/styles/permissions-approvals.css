@@ -135,6 +135,22 @@
   margin: 0;
   font-weight: 600;
 }
+.appr-diff {
+  flex: 1 1 100%;
+}
+.appr-diff dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.appr-was {
+  color: var(--muted);
+  text-decoration: line-through;
+  font-weight: 500;
+}
+.appr-now {
+  color: var(--text, inherit);
+}
 .appr-side {
   display: flex;
   flex-direction: column;

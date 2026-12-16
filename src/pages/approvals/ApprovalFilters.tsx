@@ -9,10 +9,11 @@ type Props = {
   names: string[]
   banks: string[]
   projects: string[]
+  holders: string[]
 }
 
 /** The search fields above the approvals list. An empty field does not filter. */
-export default function ApprovalFilters({ filter, onChange, names, banks, projects }: Props) {
+export default function ApprovalFilters({ filter, onChange, names, banks, projects, holders }: Props) {
   const setF = (patch: Partial<ApprovalFilter>) => onChange({ ...filter, ...patch })
   // on a phone the fields stay closed so the entries are on screen; a wide screen always shows them
   const [open, setOpen] = useState(false)
@@ -59,6 +60,17 @@ export default function ApprovalFilters({ filter, onChange, names, banks, projec
           <select value={filter.project} onChange={(e) => setF({ project: e.target.value })}>
             <option value="">كل المشاريع</option>
             {projects.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          صاحب العهدة
+          <select value={filter.holder} onChange={(e) => setF({ holder: e.target.value })}>
+            <option value="">الكل</option>
+            {holders.map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

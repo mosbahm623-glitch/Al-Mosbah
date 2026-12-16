@@ -1,5 +1,6 @@
 import { offerWhatsapp } from '../core/whatsappOffer'
 import { supabase } from '../supabase'
+import type { ChangeRequest } from './changes'
 import { enteredByOf } from '../entries/enteredBy'
 import { STATUS, type OpenStatus, type DecisionStatus } from '../core/status'
 
@@ -25,10 +26,11 @@ export type PendingEntry = {
   bank: { name: string } | null
   creator: { full_name: string | null } | null
   entered_by_name?: string | null
+  advance?: { holder_name: string } | null
 }
 
 const COLUMNS =
-  'id,project_id,seq,rev,kind,category,item,amount,entry_date,notes,advance_id,status,created_at,reject_reason,edit_reason,invoices:entry_attachments(count),project:projects(name),contractor:contractors(name),bank:bank_accounts(name),entered_by_name,creator:profiles!entries_created_by_profile_fkey(full_name)'
+  'id,project_id,seq,rev,kind,category,item,amount,entry_date,notes,advance_id,status,created_at,reject_reason,edit_reason,invoices:entry_attachments(count),advance:advances(holder_name),project:projects(name),contractor:contractors(name),bank:bank_accounts(name),entered_by_name,creator:profiles!entries_created_by_profile_fkey(full_name)'
 
 export const fetchByStatus = (status: OpenStatus) =>
   supabase
@@ -79,6 +81,8 @@ export type ApprovalFilter = {
   bank: string
   /** the project name */
   project: string
+  /** whose custody (عهدة) */
+  holder: string
   /** where the money came from: the bank, or a custody (عهدة) */
   source: '' | 'bank' | 'advance'
   /** the date of the entry (YYYY-MM-DD) */
@@ -93,6 +97,7 @@ export const NO_FILTER: ApprovalFilter = {
   who: '',
   bank: '',
   project: '',
+  holder: '',
   source: '',
   day: '',
   min: '',
@@ -112,24 +117,92 @@ const plain = (s: string) =>
 
 const bound = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
-export function filterEntries(rows: PendingEntry[], f: ApprovalFilter): PendingEntry[] {
+/** What the filter looks at in one waiting item. A change request lists both the old and the new value. */
+type Filterable = {
+  text: (string | null | undefined)[]
+  who: string | null | undefined
+  banks: (string | null | undefined)[]
+  projects: (string | null | undefined)[]
+  holder: string | null | undefined
+  /** the money left a custody, not a bank */
+  fromAdvance: boolean
+  days: (string | null | undefined)[]
+  amounts: (number | null | undefined)[]
+}
+
+function matcher(f: ApprovalFilter) {
   const words = plain(f.text).split(/\s+/).filter(Boolean)
   const min = bound(f.min)
   const max = bound(f.max)
-  return rows.filter((e) => {
+  return (x: Filterable) => {
     if (words.length) {
-      const hay = plain([e.item, e.category, e.notes].filter(Boolean).join(' '))
+      const hay = plain(x.text.filter(Boolean).join(' '))
       if (!words.every((w) => hay.includes(w))) return false
     }
-    if (f.who && (enteredByOf(e) ?? '') !== f.who) return false
-    if (f.bank && (e.bank?.name ?? '') !== f.bank) return false
-    if (f.project && (e.project?.name ?? '') !== f.project) return false
-    if (f.source === 'advance' && !e.advance_id) return false
-    if (f.source === 'bank' && e.advance_id) return false
-    if (f.day && e.entry_date !== f.day) return false
-    if (min !== null && e.amount < min) return false
-    if (max !== null && e.amount > max) return false
-    return true
+    if (f.who && (x.who ?? '') !== f.who) return false
+    if (f.bank && !x.banks.includes(f.bank)) return false
+    if (f.project && !x.projects.includes(f.project)) return false
+    if (f.holder && (x.holder ?? '') !== f.holder) return false
+    if (f.source === 'advance' && !x.fromAdvance) return false
+    if (f.source === 'bank' && x.fromAdvance) return false
+    if (f.day && !x.days.includes(f.day)) return false
+    if (min === null && max === null) return true
+    return x.amounts.some((a) => a != null && (min === null || a >= min) && (max === null || a <= max))
+  }
+}
+
+export function filterEntries(rows: PendingEntry[], f: ApprovalFilter): PendingEntry[] {
+  const match = matcher(f)
+  return rows.filter((e) =>
+    match({
+      text: [e.item, e.category, e.notes],
+      who: enteredByOf(e),
+      banks: [e.bank?.name],
+      projects: [e.project?.name],
+      holder: e.advance?.holder_name,
+      fromAdvance: Boolean(e.advance_id),
+      days: [e.entry_date],
+      amounts: [e.amount],
+    }),
+  )
+}
+
+/** A custody payment goes from the bank into the custody: it has no project and no البيان. */
+export function filterInstallments(rows: PendingInstallment[], f: ApprovalFilter): PendingInstallment[] {
+  const match = matcher(f)
+  return rows.filter((p) =>
+    match({
+      text: [],
+      who: p.creator?.full_name,
+      banks: [p.bank?.name],
+      projects: [],
+      holder: p.advance?.holder_name,
+      fromAdvance: false,
+      days: [p.paid_on],
+      amounts: [p.amount],
+    }),
+  )
+}
+
+/** `names` turns the ids kept inside a request into the names the filter lists. */
+export function filterChanges(
+  rows: ChangeRequest[],
+  f: ApprovalFilter,
+  names: { bank: (id?: string | null) => string | undefined; project: (id?: string | null) => string | undefined },
+): ChangeRequest[] {
+  const match = matcher(f)
+  return rows.filter((r) => {
+    const data = [r.old_data, r.new_data]
+    return match({
+      text: data.flatMap((d) => [d?.item, d?.category, d?.notes]),
+      who: r.creator?.full_name,
+      banks: data.map((d) => names.bank(d?.bank_id)),
+      projects: data.map((d) => names.project(d?.project_id)),
+      holder: r.advance?.holder_name,
+      fromAdvance: Boolean(r.advance),
+      days: data.flatMap((d) => [d?.entry_date, d?.returned_on]),
+      amounts: data.map((d) => (d?.amount == null ? null : Number(d.amount))),
+    })
   })
 }
 

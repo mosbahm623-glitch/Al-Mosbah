@@ -7,7 +7,9 @@ import {
   decide,
   fetchByStatus,
   fetchInstallmentsByStatus,
+  filterChanges,
   filterEntries,
+  filterInstallments,
   isFiltering,
   summarize,
   type ApprovalFilter,
@@ -26,6 +28,7 @@ import DeletedList from './DeletedList'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
+import { fetchBankNames, fetchProjectNames } from '../../lib/core/lookups'
 import EntryDialog from '../../components/EntryDialog'
 import { enteredByOf } from '../../lib/entries/enteredBy'
 import { type DecisionStatus } from '../../lib/core/status'
@@ -84,12 +87,31 @@ export default function Approvals() {
   const filtering = isFiltering(filter)
   // only what is on screen can be chosen: an entry hidden by a filter is never approved by mistake
   const chosen = rows.filter((r) => picked.has(r.id))
-  const names = [...new Set(all.map(enteredByOf).filter((n): n is string => Boolean(n)))]
-  const projects = [...new Set(all.map((r) => r.project?.name).filter((n): n is string => Boolean(n)))].sort((a, b) =>
-    a.localeCompare(b, 'ar'),
-  )
+  const bankList = useAsync(fetchBankNames).data
+  const projectList = useAsync(fetchProjectNames).data
+  const bankName = (id?: string | null) => bankList?.find((b) => b.id === id)?.name
+  const projectName = (id?: string | null) => projectList?.find((p) => p.id === id)?.name
+  // one filter for the three sections, and its lists offer what any of them holds
+  const shownPayments = filterInstallments(paymentRows, filter)
+  const shownChanges = filterChanges(changeRows, filter, { bank: bankName, project: projectName })
+  const choices = (list: (string | null | undefined)[]) =>
+    [...new Set(list.filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const changeData = changeRows.flatMap((r) => [r.old_data, r.new_data])
+  const names = choices([
+    ...all.map(enteredByOf),
+    ...paymentRows.map((p) => p.creator?.full_name),
+    ...changeRows.map((r) => r.creator?.full_name),
+  ])
+  const projects = choices([...all.map((r) => r.project?.name), ...changeData.map((d) => projectName(d?.project_id))])
+  const banks = choices([
+    ...all.map((r) => r.bank?.name),
+    ...paymentRows.map((p) => p.bank?.name),
+    ...changeData.map((d) => bankName(d?.bank_id)),
+  ])
+  const holders = choices([...all, ...paymentRows, ...changeRows].map((r) => r.advance?.holder_name))
+  const anyRows = all.length + paymentRows.length + changeRows.length > 0
+  const nothingShown = rows.length + shownPayments.length + shownChanges.length === 0
   const stats = useMemo(() => summarize(rows), [rows])
-  const banks = [...new Set(all.map((r) => r.bank?.name).filter((n): n is string => Boolean(n)))]
   const toggle = (id: string) =>
     setPicked((s) => {
       const next = new Set(s)
@@ -205,11 +227,18 @@ export default function Approvals() {
         </section>
       )}
 
-      {!other && all.length > 0 && (
-        <ApprovalFilters filter={filter} onChange={setFilter} names={names} banks={banks} projects={projects} />
+      {!other && (anyRows || filtering) && (
+        <ApprovalFilters
+          filter={filter}
+          onChange={setFilter}
+          names={names}
+          banks={banks}
+          projects={projects}
+          holders={holders}
+        />
       )}
 
-      {!other && all.length > 0 && rows.length === 0 && <div className="card empty">مفيش قيود بالفلتر ده.</div>}
+      {!other && anyRows && nothingShown && <div className="card empty">مفيش حاجة بالفلتر ده.</div>}
 
       {!other && rows.length > 0 && (
         <label className="check appr-pick-all">
@@ -250,7 +279,7 @@ export default function Approvals() {
 
       {tab === 'pending' && (
         <ChangeApprovals
-          rows={changeRows}
+          rows={shownChanges}
           onChanged={() => {
             changes.reload()
             list.reload()
@@ -258,7 +287,7 @@ export default function Approvals() {
         />
       )}
 
-      {!other && <InstallmentApprovals rows={paymentRows} onChanged={payments.reload} />}
+      {!other && <InstallmentApprovals rows={shownPayments} onChanged={payments.reload} />}
 
       {editing && (
         <EntryDialog

@@ -12,6 +12,7 @@ import {
   fetchInstallmentsByStatus,
   fetchByStatus,
   filterEntries,
+  filterInstallments,
   isFiltering,
   reopenEntry,
   restoreEntry,
@@ -246,5 +247,19 @@ describe('filterEntries', () => {
   })
   it('combines the filters', () => {
     expect(ids({ who: 'Ahmed', min: '600' })).toEqual(['a'])
+  })
+})
+
+describe('filterInstallments', () => {
+  const pay = (id: string, holder: string) =>
+    ({ id, amount: 100, paid_on: '2026-12-15', advance: { holder_name: holder }, bank: null, creator: null }) as never
+
+  it('shows only the payments of the chosen custody holder', () => {
+    const rows = [pay('1', 'عبدالعزيز'), pay('2', 'إبراهيم')]
+    expect(filterInstallments(rows, { ...NO_FILTER, holder: 'عبدالعزيز' })).toEqual([rows[0]])
+  })
+
+  it('hides payments when filtering by البيان, which a payment does not have', () => {
+    expect(filterInstallments([pay('1', 'عبدالعزيز')], { ...NO_FILTER, text: 'نقاشة' })).toEqual([])
   })
 })

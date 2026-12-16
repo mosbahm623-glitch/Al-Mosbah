@@ -91,9 +91,9 @@ export function byProject(rows: BankMovement[]) {
 
 export type BankToday = Record<string, { income: number; expenses: number }>
 
-/** Approved money in and out today, per bank (entries and custody payments). */
+/** Approved money in and out today, per bank (entries, custody payments and contractor payments). */
 export async function fetchBankToday(day: string) {
-  const [entries, payments] = await Promise.all([
+  const [entries, payments, contractors] = await Promise.all([
     supabase
       .from('entries')
       .select('bank_id,kind,amount')
@@ -107,8 +107,15 @@ export async function fetchBankToday(day: string) {
       .eq('paid_on', day)
       .eq('status', STATUS.approved)
       .returns<{ bank_id: string | null; amount: number }[]>(),
+    supabase
+      .from('contractor_transactions')
+      .select('bank_id,amount')
+      .eq('txn_date', day)
+      .eq('kind', 'payment')
+      .returns<{ bank_id: string | null; amount: number }[]>(),
   ])
-  if (entries.error || payments.error) return { data: null, error: entries.error ?? payments.error }
+  const failed = entries.error ?? payments.error ?? contractors.error
+  if (failed) return { data: null, error: failed }
   const out: BankToday = {}
   const add = (id: string | null, key: 'income' | 'expenses', amount: number) => {
     if (!id) return
@@ -116,6 +123,6 @@ export async function fetchBankToday(day: string) {
     out[id][key] += Number(amount)
   }
   for (const e of entries.data ?? []) add(e.bank_id, e.kind === 'income' ? 'income' : 'expenses', e.amount)
-  for (const p of payments.data ?? []) add(p.bank_id, 'expenses', p.amount)
+  for (const p of [...(payments.data ?? []), ...(contractors.data ?? [])]) add(p.bank_id, 'expenses', p.amount)
   return { data: out, error: null }
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
+import { useInstallmentBanks } from '../../components/useInstallmentBanks'
 import { deleteContractorTxn, itemsTotal, saveContractorTxn, type LedgerTxn } from '../../lib/contractors/contractors'
 import { todayISO } from '../../lib/core/format'
 import type { Named } from '../../lib/core/lookups'
@@ -34,6 +35,8 @@ export default function TxnDialog({ contractorId, name, kind, projects, row, pro
       .sort((a, b) => a.position - b.position)
       .map((i) => ({ item: i.item, category: i.category ?? '', amount: String(i.amount) })),
   )
+  const [bankId, setBankId] = useState(row?.bank_id ?? '')
+  const banks = useInstallmentBanks()
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const guard = useSubmitGuard()
@@ -65,6 +68,7 @@ export default function TxnDialog({ contractorId, name, kind, projects, row, pro
         txn_date: date,
         project_id: projectId || null,
         notes: notes.trim() || null,
+        bank_id: kind === 'payment' ? bankId || null : null,
       },
       row?.id,
       kind === 'due'
@@ -123,6 +127,26 @@ export default function TxnDialog({ contractorId, name, kind, projects, row, pro
             ))}
           </select>
         </label>
+        {kind === 'payment' && (
+          <label className="field">
+            دفعت منين
+            <select value={bankId} onChange={(e) => setBankId(e.target.value)}>
+              <option value="">من غير خصم من بنك</option>
+              {/* a bank saved by someone else stays selected even if it is not on this person's list */}
+              {bankId && !banks.list.some((b) => b.id === bankId) && <option value={bankId}>البنك المسجل</option>}
+              {banks.list.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <span className="muted small">
+              {banks.failed
+                ? 'قائمة البنوك ما اتحملتش، اقفل وافتح تاني'
+                : 'لو الدفعة متسجلة قيد مصروف على بنك، سيبها «من غير خصم» عشان ما تتخصمش مرتين.'}
+            </span>
+          </label>
+        )}
         {kind === 'due' && (
           <div className="field">
             تفصيل الأعمال (اختياري)

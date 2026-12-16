@@ -79,9 +79,9 @@ export type Database = {
         { amount?: number; created_at?: string; created_by?: string | null; from_bank?: string; id?: string; notes?: string | null; to_bank?: string; transfer_date?: string }
       >
       contractor_transactions: T<
-        { amount: number; contractor_id: string; created_at: string; id: string; kind: string; notes: string | null; project_id: string | null; txn_date: string },
-        { amount: number; contractor_id: string; created_at?: string; id?: string; kind: string; notes?: string | null; project_id?: string | null; txn_date?: string },
-        { amount?: number; contractor_id?: string; created_at?: string; id?: string; kind?: string; notes?: string | null; project_id?: string | null; txn_date?: string }
+        { amount: number; bank_id: string | null; contractor_id: string; created_at: string; id: string; kind: string; notes: string | null; project_id: string | null; txn_date: string },
+        { amount: number; bank_id?: string | null; contractor_id: string; created_at?: string; id?: string; kind: string; notes?: string | null; project_id?: string | null; txn_date?: string },
+        { amount?: number; bank_id?: string | null; contractor_id?: string; created_at?: string; id?: string; kind?: string; notes?: string | null; project_id?: string | null; txn_date?: string }
       >
       contractor_due_items: T<
         { amount: number; category: string | null; created_at: string; id: string; item: string; position: number; transaction_id: string },

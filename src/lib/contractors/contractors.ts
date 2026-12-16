@@ -11,6 +11,8 @@ export type LedgerTxn = {
   amount: number
   txn_date: string
   notes: string | null
+  /** bank a payment came out of; null = no bank is touched */
+  bank_id: string | null
   project: { name: string } | null
   items: (DueItem & { position: number })[]
 }
@@ -31,7 +33,7 @@ export async function fetchContractorLedger(contractorId: string) {
       supabase
         .from('contractor_transactions')
         .select(
-          'id,project_id,kind,amount,txn_date,notes,project:projects(name),items:contractor_due_items(id,item,category,amount,position)',
+          'id,project_id,kind,amount,txn_date,notes,bank_id,project:projects(name),items:contractor_due_items(id,item,category,amount,position)',
         )
         .eq('contractor_id', contractorId)
         .order('txn_date')
@@ -118,6 +120,7 @@ export type TxnInput = {
   txn_date: string
   project_id: string | null
   notes: string | null
+  bank_id?: string | null
 }
 
 /** Total of a due's work items, in money (cents-safe). */

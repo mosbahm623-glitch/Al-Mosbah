@@ -175,6 +175,7 @@ export default function BankDetail({ id }: { id: string }) {
                     <td className="sm-hide">{m.category}</td>
                     <td>
                       {m.item}
+                      <span className="sub-line">{dateText(m.entry_date)}</span>
                       <span className="sub">
                         {m.seq ? `#${m.seq} · ` : ''}
                         {dateText(m.entry_date)}

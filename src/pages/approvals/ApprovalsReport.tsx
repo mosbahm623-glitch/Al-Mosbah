@@ -1,5 +1,6 @@
 import { enteredByOf } from '../../lib/entries/enteredBy'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import Segmented from '../../components/Segmented'
 import TableReport from '../../components/TableReport'
 import type { Cell } from '../../lib/core/tableTypes'
 import { dateText, money } from '../../lib/core/format'
@@ -28,6 +29,7 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
     return { data: rows, error: rows === null }
   }, [day])
   const pay = useAsync(loadPayments)
+  const [which, setWhich] = useState<'entries' | 'custody'>('entries')
 
   const view = useMemo(() => {
     const rows = (data ?? []).filter((e) =>
@@ -60,6 +62,18 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
     <TableReport
       title={title}
       filename={`Legacy ERP - موافقات ${day}.xlsx`}
+      screenSection={which === 'entries' ? 0 : 1}
+      controls={
+        <Segmented
+          label="العرض"
+          value={which}
+          options={[
+            { value: 'entries', label: `القيود (${view.rows.length})` },
+            { value: 'custody', label: `دفعات العهد (${payRows.length})` },
+          ]}
+          onChange={setWhich}
+        />
+      }
       meta={[{ label: 'يوم القرار', value: dateText(day) }, ...filterMeta(filter)]}
       kpis={[
         { label: 'اتوافق عليه', value: String(view.approved), tone: 'ok' },

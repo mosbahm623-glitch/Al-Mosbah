@@ -20,10 +20,22 @@ type Props = {
   controls?: ReactNode
   /** named signature lines in place of the usual blank ones */
   signers?: { role: string; name: string }[]
+  /** the screen shows only this table (print and Excel keep all of them) */
+  screenSection?: number
 }
 
 /** A printable table report: header, summary cards, one or more tables with totals, signatures. Print and Excel come with it. */
-export default function TableReport({ title, filename, meta = [], kpis, sections, note, controls, signers }: Props) {
+export default function TableReport({
+  title,
+  filename,
+  meta = [],
+  kpis,
+  sections,
+  note,
+  controls,
+  signers,
+  screenSection,
+}: Props) {
   const preparedBy = usePreparedBy()
   const [today] = useState(() => todayText())
   const [busy, setBusy] = useState(false)
@@ -89,9 +101,9 @@ export default function TableReport({ title, filename, meta = [], kpis, sections
         {kpis && <Kpis items={kpis} />}
 
         <div className="screen-only">
-          {sections.map((s, i) => (
-            <DataGrid key={s.heading ?? i} section={s} />
-          ))}
+          {sections.map((s, i) =>
+            screenSection === undefined || screenSection === i ? <DataGrid key={s.heading ?? i} section={s} /> : null,
+          )}
         </div>
 
         <PrintTables sections={sections} ledger />

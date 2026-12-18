@@ -56,6 +56,8 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
 
   const payRows = pay.data
   const payOk = payRows.filter((p) => p.status === STATUS.approved)
+  const payNo = payRows.filter((p) => p.status !== STATUS.approved)
+  const payNoTotal = payNo.reduce((t, p) => t + toCents(p.amount), 0) / 100
   const payTotal = payOk.reduce((t, p) => t + toCents(p.amount), 0) / 100
   const title = `الموافقات: ${dateText(day)}`
   return (
@@ -84,6 +86,11 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
           label: 'دفعات عهد اتوافق عليها',
           value: `${payOk.length} ${payOk.length === 1 ? 'دفعة' : 'دفعات'} | ${money(payTotal)} ج.م`,
           tone: 'ok',
+        },
+        {
+          label: 'دفعات عهد اترفضت',
+          value: `${payNo.length} ${payNo.length === 1 ? 'دفعة' : 'دفعات'} | ${money(payNoTotal)} ج.م`,
+          tone: 'warn',
         },
       ]}
       sections={[

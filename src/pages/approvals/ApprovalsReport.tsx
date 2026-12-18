@@ -5,6 +5,7 @@ import type { Cell } from '../../lib/core/tableTypes'
 import { dateText, money } from '../../lib/core/format'
 import { kindLabel } from '../../lib/entries/entryKind'
 import { fetchDecidedOn, type DecidedEntry as Decided } from '../../lib/entries/entries'
+import { fetchInstallmentsDecidedOn } from '../../lib/approvals/decidedInstallments'
 import { useAsync } from '../../lib/core/useAsync'
 import { toCents } from '../../lib/core/money'
 import { NO_FILTER, filterMeta, matches, type ReportFilter } from '../../lib/reports/reportFilter'
@@ -22,6 +23,11 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
     return { data: rows, error: rows === null }
   }, [day])
   const { data, failed } = useAsync<Decided[]>(load)
+  const loadPayments = useCallback(async () => {
+    const rows = await fetchInstallmentsDecidedOn(day)
+    return { data: rows, error: rows === null }
+  }, [day])
+  const pay = useAsync(loadPayments)
 
   const view = useMemo(() => {
     const rows = (data ?? []).filter((e) =>
@@ -43,9 +49,12 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
     }
   }, [data, filter])
 
-  if (failed) return <p className="msg msg-error">مقدرناش نحمّل التقرير، جرّب تاني</p>
-  if (!data) return <p className="muted">جارٍ التحميل...</p>
+  if (failed || pay.failed) return <p className="msg msg-error">مقدرناش نحمّل التقرير، جرّب تاني</p>
+  if (!data || !pay.data) return <p className="muted">جارٍ التحميل...</p>
 
+  const payRows = pay.data
+  const payOk = payRows.filter((p) => p.status === STATUS.approved)
+  const payTotal = payOk.reduce((t, p) => t + toCents(p.amount), 0) / 100
   const title = `الموافقات: ${dateText(day)}`
   return (
     <TableReport
@@ -57,6 +66,7 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
         { label: 'وارد مقبول', value: money(view.income), tone: 'ok' },
         { label: 'مصروف مقبول', value: money(view.expense), tone: 'err' },
         { label: 'اترفض', value: String(view.rejected), tone: 'warn' },
+        { label: 'دفعات عهد اتوافق عليها', value: `${payOk.length} · ${money(payTotal)}`, tone: 'ok' },
       ]}
       sections={[
         {
@@ -89,8 +99,35 @@ export default function ApprovalsReport({ day, filter = NO_FILTER }: { day: stri
           footer: [`عدد القرارات: ${view.rows.length}`, ...Array(9).fill(null), null],
           empty: 'مفيش قرارات اتاخدت في اليوم ده.',
         },
+        {
+          heading: 'دفعات العهد',
+          cols: [
+            { h: 'الوقت' },
+            { h: 'رقم' },
+            { h: 'تاريخ الدفعة', kind: 'date' },
+            { h: 'صاحب العهدة' },
+            { h: 'البنك' },
+            { h: 'سجّلها' },
+            { h: 'القرار' },
+            { h: 'بواسطة' },
+            { h: 'المبلغ', kind: 'money' },
+          ],
+          rows: payRows.map((p): Cell[] => [
+            timeText(p.decided_at),
+            p.pay_no,
+            p.paid_on,
+            p.advance?.holder_name ?? null,
+            p.bank?.name ?? null,
+            p.creator?.full_name ?? null,
+            p.status === STATUS.approved ? 'موافقة' : 'رفض',
+            p.decider?.full_name ?? null,
+            p.amount,
+          ]),
+          footer: [`عدد الدفعات: ${payRows.length}`, ...Array(7).fill(null), null],
+          empty: 'مفيش دفعات عهد اتقرر فيها في اليوم ده.',
+        },
       ]}
-      note="القيود اللي الأدمن سجّلها بنفسه بتتقبل تلقائي ومش بتظهر هنا، التقرير ده لقرارات الموافقة والرفض بس. لو قيد اتعدّل بعد القرار بيرجع معلّق ويطلع من التقرير لحد ما يتقرر فيه تاني."
+      note="القيود ودفعات العهد اللي الأدمن سجّلها بنفسه بتتقبل تلقائي ومش بتظهر هنا، التقرير ده لقرارات الموافقة والرفض بس. لو قيد اتعدّل بعد القرار بيرجع معلّق ويطلع من التقرير لحد ما يتقرر فيه تاني."
     />
   )
 }

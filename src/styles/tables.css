@@ -87,3 +87,25 @@
   border-radius: 50%;
   background: currentColor;
 }
+
+/* custody panels: the expense and the refund buttons sit together; on a phone they take their own row, side by side */
+.head-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+@media (max-width: 640px) {
+  .panel-head-actions {
+    flex-wrap: wrap;
+  }
+  .panel-head-actions .head-buttons {
+    flex: 1 1 100%;
+  }
+  .panel-head-actions .head-buttons .btn {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 0.3rem;
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}

@@ -52,7 +52,7 @@ export default function AdvanceDetail({ id }: { id: string }) {
     )
   }
   const [money_, setMoney] = useState<Money | null>(null)
-  const [spending, setSpending] = useState(false)
+  const [spending, setSpending] = useState<'expense' | 'refund' | null>(null)
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null)
   const [editing, setEditing] = useState(false)
   const [transferring, setTransferring] = useState(false)
@@ -158,7 +158,8 @@ export default function AdvanceDetail({ id }: { id: string }) {
           empty="مفيش مصروفات معتمدة من العهدة لسه."
           canEdit={canEdit}
           canTouch={canTouch}
-          onSpend={() => setSpending(true)}
+          onSpend={() => setSpending('expense')}
+          onRefund={() => setSpending('refund')}
           onEdit={setEditingEntry}
         />
       )}
@@ -171,7 +172,8 @@ export default function AdvanceDetail({ id }: { id: string }) {
           empty="مفيش مصروفات مستنية الموافقة."
           canEdit={canEdit}
           canTouch={canTouch}
-          onSpend={() => setSpending(true)}
+          onSpend={() => setSpending('expense')}
+          onRefund={() => setSpending('refund')}
           onEdit={setEditingEntry}
         />
       )}
@@ -184,7 +186,8 @@ export default function AdvanceDetail({ id }: { id: string }) {
           empty="مفيش مصروفات محذوفة."
           canEdit={false}
           canTouch={canTouch}
-          onSpend={() => setSpending(true)}
+          onSpend={() => setSpending('expense')}
+          onRefund={() => setSpending('refund')}
           onEdit={setEditingEntry}
         />
       )}
@@ -247,7 +250,8 @@ export default function AdvanceDetail({ id }: { id: string }) {
           projectName={advance.holder_name}
           projects={allowed(projects.data)}
           advanceId={id}
-          onClose={() => setSpending(false)}
+          refund={spending === 'refund'}
+          onClose={() => setSpending(null)}
           onSaved={reload}
         />
       )}

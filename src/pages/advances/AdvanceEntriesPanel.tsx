@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, Undo2 } from 'lucide-react'
 import InvoiceLink from '../../components/InvoiceLink'
 import Pager from '../../components/Pager'
 import { usePages } from '../../lib/users/usePages'
@@ -24,11 +24,21 @@ type Props = {
   canEdit: boolean
   canTouch: (status: string) => boolean
   onSpend: () => void
+  onRefund: () => void
   onEdit: (entry: Entry) => void
 }
 
 /** What the holder spent out of the custody. */
-export default function AdvanceEntriesPanel({ entries, title, empty, canEdit, canTouch, onSpend, onEdit }: Props) {
+export default function AdvanceEntriesPanel({
+  entries,
+  title,
+  empty,
+  canEdit,
+  canTouch,
+  onSpend,
+  onRefund,
+  onEdit,
+}: Props) {
   const [filter, setFilter] = useState<ExpenseFilter>(NO_EXPENSE_FILTER)
   const all = useMemo(() => entries ?? [], [entries])
   const shown = useMemo(() => filterExpenses(all, filter), [all, filter])
@@ -39,13 +49,19 @@ export default function AdvanceEntriesPanel({ entries, title, empty, canEdit, ca
   const pager = usePages(shown)
   return (
     <section className="panel">
-      <div className="panel-head">
+      <div className="panel-head panel-head-actions">
         <h2 className="section-title">{title}</h2>
         {canEdit && (
-          <button className="btn btn-icon" onClick={() => onSpend()}>
-            <Plus size={18} aria-hidden="true" />
-            مصروف من العهدة
-          </button>
+          <div className="head-buttons">
+            <button className="btn btn-icon" onClick={() => onSpend()}>
+              <Plus size={18} aria-hidden="true" />
+              مصروف من العهدة
+            </button>
+            <button className="btn btn-icon btn-ghost" onClick={() => onRefund()}>
+              <Undo2 size={18} aria-hidden="true" />
+              مرتجع من العهدة
+            </button>
+          </div>
         )}
       </div>
       {all.length > 1 && (

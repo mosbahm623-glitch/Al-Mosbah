@@ -10,11 +10,10 @@ import InvoiceField from './InvoiceField'
 import BankPicker from './BankPicker'
 import VoiceButton from './VoiceButton'
 import { saveEntry } from '../lib/offline/entrySave'
-import { CHANGED, SAVE_ERRORS, submitLabel } from './entryDialogText'
+import { CHANGED, SAVE_ERRORS, dialogTitle, startKind, submitLabel } from './entryDialogText'
 import { useAsync } from '../lib/core/useAsync'
 import { useSubmitGuard } from '../lib/core/useSubmitGuard'
 import { fetchBankNames, fetchContractorNames, fetchMyBankIds, type BankChoice, type Named } from '../lib/core/lookups'
-import { isRefund } from '../lib/entries/entryKind'
 import type { ProjectSummary } from '../lib/projects/projects'
 import { useEntryProjects } from '../lib/projects/useEntryProjects'
 import { EntryAmountFields, EntryProjectField, IncomeLabelField, KindField, ReasonField } from './EntryFormParts'
@@ -72,9 +71,7 @@ export default function EntryDialog({
   const [editReason, setEditReason] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [savedId, setSavedId] = useState<string | null>(null)
-  const [kind, setKind] = useState<'income' | 'expense' | 'refund'>(
-    entry ? (isRefund(entry) ? 'refund' : entry.kind) : refund ? 'refund' : 'expense',
-  )
+  const [kind, setKind] = useState(startKind(entry, Boolean(refund)))
   const [categoryName, setCategoryName] = useState(entry && entry.kind === 'expense' ? entry.category : '')
   const [itemName, setItemName] = useState(entry?.item ?? '')
   const [contractorName, setContractorName] = useState(entry?.contractor?.name ?? '')
@@ -340,15 +337,7 @@ export default function EntryDialog({
   if (inline) return <section className="panel quick-form">{form}</section>
   return (
     <Dialog
-      title={
-        entry
-          ? `تعديل القيد #${entry.seq}`
-          : fromAdvance
-            ? refund
-              ? 'مرتجع من العهدة'
-              : 'مصروف من العهدة'
-            : 'قيد جديد'
-      }
+      title={dialogTitle(entry?.seq ?? null, fromAdvance, Boolean(refund))}
       subtitle={projectName}
       wide
       onClose={onClose}

@@ -29,7 +29,16 @@ type Props = {
 }
 
 /** What the holder spent out of the custody. */
-export default function AdvanceEntriesPanel({ entries, title, empty, canEdit, canTouch, onSpend, onRefund, onEdit }: Props) {
+export default function AdvanceEntriesPanel({
+  entries,
+  title,
+  empty,
+  canEdit,
+  canTouch,
+  onSpend,
+  onRefund,
+  onEdit,
+}: Props) {
   const [filter, setFilter] = useState<ExpenseFilter>(NO_EXPENSE_FILTER)
   const all = useMemo(() => entries ?? [], [entries])
   const shown = useMemo(() => filterExpenses(all, filter), [all, filter])

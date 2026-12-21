@@ -5,11 +5,25 @@ import { KINDS } from './entryDialogText'
 
 type Kind = (typeof KINDS)[number]['value']
 
-export function KindField({ kind, onChange }: { kind: Kind; onChange: (kind: Kind) => void }) {
+export function KindField({
+  kind,
+  onChange,
+  noIncome,
+}: {
+  kind: Kind
+  onChange: (kind: Kind) => void
+  /** a custody holder only spends: his entries are an expense or a refund, never an income */
+  noIncome?: boolean
+}) {
   return (
     <div className="field span-2 kind-field">
       النوع
-      <Segmented label="نوع القيد" value={kind} options={KINDS} onChange={onChange} />
+      <Segmented
+        label="نوع القيد"
+        value={kind}
+        options={noIncome ? KINDS.filter((k) => k.value !== 'income') : KINDS}
+        onChange={onChange}
+      />
     </div>
   )
 }

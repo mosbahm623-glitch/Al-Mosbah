@@ -28,6 +28,8 @@ type Props = {
   projects?: ProjectSummary[]
   /** new entries are paid from this custody (counted through the custody, not as project expense) */
   advanceId?: string
+  /** a new entry from a custody that is a refund (مرتجع), opened by its own button */
+  refund?: boolean
   entry?: Entry
   /** quick entry page: shown on the page itself, with a project picker; the form clears after a save instead of closing */
   inline?: boolean
@@ -40,6 +42,7 @@ export default function EntryDialog({
   projectName,
   projects: projectsProp,
   advanceId,
+  refund,
   entry,
   inline,
   onClose,
@@ -70,7 +73,7 @@ export default function EntryDialog({
   const [files, setFiles] = useState<File[]>([])
   const [savedId, setSavedId] = useState<string | null>(null)
   const [kind, setKind] = useState<'income' | 'expense' | 'refund'>(
-    entry ? (isRefund(entry) ? 'refund' : entry.kind) : 'expense',
+    entry ? (isRefund(entry) ? 'refund' : entry.kind) : refund ? 'refund' : 'expense',
   )
   const [categoryName, setCategoryName] = useState(entry && entry.kind === 'expense' ? entry.category : '')
   const [itemName, setItemName] = useState(entry?.item ?? '')
@@ -214,7 +217,7 @@ export default function EntryDialog({
             required={Boolean(fromAdvance || inline)}
           />
         )}
-        <KindField kind={kind} onChange={setKind} noIncome={fromAdvance} />
+        {!fromAdvance && <KindField kind={kind} onChange={setKind} />}
 
         {kind !== 'income' ? (
           <EntryExpenseFields
@@ -337,7 +340,15 @@ export default function EntryDialog({
   if (inline) return <section className="panel quick-form">{form}</section>
   return (
     <Dialog
-      title={entry ? `تعديل القيد #${entry.seq}` : fromAdvance ? 'مصروف من العهدة' : 'قيد جديد'}
+      title={
+        entry
+          ? `تعديل القيد #${entry.seq}`
+          : fromAdvance
+            ? refund
+              ? 'مرتجع من العهدة'
+              : 'مصروف من العهدة'
+            : 'قيد جديد'
+      }
       subtitle={projectName}
       wide
       onClose={onClose}

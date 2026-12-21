@@ -214,7 +214,7 @@ export default function EntryDialog({
             required={Boolean(fromAdvance || inline)}
           />
         )}
-        {!fromAdvance && <KindField kind={kind} onChange={setKind} />}
+        <KindField kind={kind} onChange={setKind} noIncome={fromAdvance} />
 
         {kind !== 'income' ? (
           <EntryExpenseFields

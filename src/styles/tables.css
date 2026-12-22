@@ -88,6 +88,14 @@
   background: currentColor;
 }
 
+/* a refund (مرتجع) stands out from the expenses around it */
+.table .row-refund td {
+  background: var(--ok-bg);
+}
+.table .row-refund .chip-ok {
+  background: var(--surface);
+}
+
 /* custody panels: the expense and the refund buttons sit together; on a phone they take their own row, side by side */
 .head-buttons {
   display: flex;

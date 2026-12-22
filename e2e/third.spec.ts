@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockApi, signIn } from './mockApi.ts'
+import { APPROVED_ENTRY, mockApi, signIn } from './mockApi.ts'
 
 const ADV = 'b0000000-0000-4000-8000-000000000001'
 const CONTRACTOR = 'c0000000-0000-4000-8000-000000000001'
@@ -56,6 +56,22 @@ test('a custody return is recorded', async ({ page }) => {
   await dialog.getByRole('button', { name: /حفظ/ }).click()
   await expect.poll(() => sent.some((r) => r.path.endsWith('/advance_returns'))).toBe(true)
   expect(sent.find((r) => r.path.endsWith('/advance_returns'))?.body).toMatchObject({ advance_id: ADV, amount: 1500 })
+})
+
+test('a refund stands out from the expenses of a custody', async ({ page }) => {
+  const row = { ...APPROVED_ENTRY, advance_id: ADV, project_id: 'p', project: { name: 'العيادة' }, category: 'سباكة' }
+  const entries = [
+    { ...row, id: 'e1', seq: 101, item: 'فاتورتين مرتجع وش خزان وشطافة', amount: -17685 },
+    { ...row, id: 'e2', seq: 100, item: 'فاتورة شطافة', amount: 2350 },
+  ]
+  await mockApi(page, { answer: (path) => (path.endsWith('/entries') ? entries : answers(path)) })
+  await signIn(page)
+  await page.goto(`/#/advances/${ADV}`)
+  const refund = page.getByRole('row', { name: /#101/ })
+  await expect(refund).toHaveClass('row-refund')
+  await expect(refund).toContainText('+17,685')
+  await expect(page.getByRole('row', { name: /#100/ })).toContainText('−2,350')
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
 })
 
 const withProject = (path: string) =>

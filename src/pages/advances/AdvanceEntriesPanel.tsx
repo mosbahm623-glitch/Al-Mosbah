@@ -4,6 +4,8 @@ import InvoiceLink from '../../components/InvoiceLink'
 import Pager from '../../components/Pager'
 import { usePages } from '../../lib/users/usePages'
 import StatusChip, { EntryFlag } from '../../components/StatusChip'
+import { AmountText, KindChip } from '../../components/EntryParts'
+import { amountTone, isRefund } from '../../lib/entries/entryKind'
 import { dateShort, dateText, money, timeText } from '../../lib/core/format'
 import type { Entry } from '../../lib/entries/entryTypes'
 import { enteredByOf } from '../../lib/entries/enteredBy'
@@ -144,7 +146,7 @@ export default function AdvanceEntriesPanel({
             </thead>
             <tbody>
               {pager.items.map((e) => (
-                <tr key={e.id}>
+                <tr key={e.id} className={isRefund(e) ? 'row-refund' : undefined}>
                   <td className="strong num sm-hide">#{e.seq}</td>
                   <td className="num muted">
                     <span className="sm-hide">{dateText(e.entry_date)}</span>
@@ -154,6 +156,11 @@ export default function AdvanceEntriesPanel({
                   <td className="sm-hide">{e.project?.name}</td>
                   <td className="sm-hide">{e.category}</td>
                   <td className="strong">
+                    {isRefund(e) && (
+                      <>
+                        <KindChip entry={e} />{' '}
+                      </>
+                    )}
                     {e.item}
                     <InvoiceLink entry={e} />
                     <EntryFlag status={e.status} reason={e.reject_reason} />
@@ -167,7 +174,9 @@ export default function AdvanceEntriesPanel({
                   <td className="muted sm-hide">{e.contractor?.name}</td>
                   <td className="muted sm-hide">{e.notes}</td>
                   <td className="muted sm-hide">{enteredByOf(e)}</td>
-                  <td className="num strong tone-text-err">−{money(e.amount)}</td>
+                  <td className={`num strong ${amountTone(e)}`}>
+                    <AmountText entry={e} />
+                  </td>
                   <td className="sm-only">{e.status !== STATUS.deleted && <StatusChip status={e.status} />}</td>
                   {canEdit && (
                     <td>

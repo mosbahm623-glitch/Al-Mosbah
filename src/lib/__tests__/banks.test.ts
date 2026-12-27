@@ -5,6 +5,7 @@ import {
   bySeq,
   dashboardBanks,
   movementSign,
+  movementText,
   type BankMovement,
   type BankSummary,
 } from '../banks/banks'
@@ -96,5 +97,19 @@ describe('bySeq', () => {
       m('early', null, '2026-12-09', '2026-12-01T10:00:00Z'),
     ]
     expect(bySeq(rows).map((r) => r.id)).toEqual(['early', 'a', 'custody', 'c'])
+  })
+})
+
+describe('movementText', () => {
+  it('shows the text of an income as its item', () => {
+    expect(movementText({ kind: 'income', category: 'دفعة العميل', item: null })).toEqual({
+      category: 'وارد',
+      item: 'دفعة العميل',
+    })
+  })
+  it('keeps the category and item of an income that has both, and of an expense', () => {
+    const both = { category: 'وارد', item: 'ايجار سقالة' }
+    expect(movementText({ kind: 'income', ...both })).toEqual(both)
+    expect(movementText({ kind: 'expense', category: 'سباكة', item: null })).toEqual({ category: 'سباكة', item: null })
   })
 })

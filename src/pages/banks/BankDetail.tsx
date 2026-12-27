@@ -12,6 +12,7 @@ import {
   bySeq,
   deleteBankTransfer,
   movementSign,
+  movementText,
   fetchBankMovements,
   fetchBankSummaries,
   type BankMovement,
@@ -217,9 +218,9 @@ export default function BankDetail({ id }: { id: string }) {
                       <td className="strong num sm-hide">{m.seq ? `#${m.seq}` : ''}</td>
                       <td className="num muted sm-hide">{dateText(m.entry_date)}</td>
                       <td className="sm-hide">{m.project_name}</td>
-                      <td className="sm-hide">{m.category}</td>
+                      <td className="sm-hide">{movementText(m).category}</td>
                       <td>
-                        {m.item}
+                        {movementText(m).item}
                         <span className="sub-line">
                           {m.seq ? `#${m.seq} · ` : ''}
                           {dateText(m.entry_date)}
@@ -229,7 +230,7 @@ export default function BankDetail({ id }: { id: string }) {
                           {dateText(m.entry_date)}
                         </span>
                         <span className="sub">
-                          {[m.category, m.project_name, m.contractor].filter(Boolean).join(' · ')}
+                          {[movementText(m).category, m.project_name, m.contractor].filter(Boolean).join(' · ')}
                         </span>
                       </td>
                       <td className="muted sm-hide">{m.contractor}</td>

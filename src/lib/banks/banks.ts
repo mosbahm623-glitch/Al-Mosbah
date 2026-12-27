@@ -59,6 +59,15 @@ export function bySeq(rows: readonly BankMovement[]): BankMovement[] {
     .map((r) => r.m)
 }
 
+/**
+ * البند and البيان of a movement as shown on screen. An income is recorded with one text only, kept in `category`
+ * (see IncomeLabelField), so that text is its البيان and its البند is just «وارد».
+ */
+export const movementText = (m: Pick<BankMovement, 'kind' | 'category' | 'item'>) =>
+  m.kind === 'income' && !m.item?.trim()
+    ? { category: 'وارد', item: m.category }
+    : { category: m.category, item: m.item }
+
 /** Banks that stay off the dashboard card (the catch-all «أخرى»). */
 const HIDDEN_ON_DASHBOARD = ['أخرى']
 

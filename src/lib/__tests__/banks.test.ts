@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   bankBalance,
   byProject,
+  bySeq,
   dashboardBanks,
   movementSign,
   type BankMovement,
@@ -60,9 +61,40 @@ describe('bank transfers', () => {
       project_id,
       project_name: project_id ?? 'تحويل',
       contractor: null,
+      created_at: '2026-11-17T09:00:00Z',
     })
     expect(byProject([m('income', 'p1'), m('transfer_out', null)])).toEqual([
       { id: 'p1', name: 'p1', income: 100, expenses: 0 },
     ])
+  })
+})
+
+describe('bySeq', () => {
+  const m = (id: string, seq: number | null, entry_date: string, created_at: string): BankMovement => ({
+    id,
+    seq,
+    kind: 'expense',
+    entry_date,
+    category: '',
+    item: null,
+    notes: null,
+    amount: 1,
+    project_id: null,
+    project_name: '',
+    contractor: null,
+    created_at,
+  })
+  it('orders by entry number, not by date', () => {
+    const rows = [m('b', 12, '2026-12-01', '2026-12-05T10:00:00Z'), m('a', 11, '2026-12-04', '2026-12-04T10:00:00Z')]
+    expect(bySeq(rows).map((r) => r.id)).toEqual(['a', 'b'])
+  })
+  it('puts a line without a number after the last entry recorded before it', () => {
+    const rows = [
+      m('custody', null, '2026-12-01', '2026-12-04T12:00:00Z'),
+      m('c', 13, '2026-12-05', '2026-12-05T10:00:00Z'),
+      m('a', 11, '2026-12-04', '2026-12-04T10:00:00Z'),
+      m('early', null, '2026-12-09', '2026-12-01T10:00:00Z'),
+    ]
+    expect(bySeq(rows).map((r) => r.id)).toEqual(['early', 'a', 'custody', 'c'])
   })
 })

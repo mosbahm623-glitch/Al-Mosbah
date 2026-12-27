@@ -28,6 +28,8 @@ export type BankMovement = {
   project_id: string | null
   project_name: string
   contractor: string | null
+  /** when it was recorded; places the lines that have no entry number */
+  created_at: string
 }
 
 /** Current balance = opening + money in + transfers in − money out − transfers out. */
@@ -38,6 +40,24 @@ export const bankBalance = (
 /** +amount when the movement adds money to the bank, −amount when it takes money out. */
 export const movementSign = (m: Pick<BankMovement, 'kind'>) =>
   m.kind === 'income' || m.kind === 'transfer_in' ? 1 : -1
+
+/**
+ * Movements by entry number, lowest first. Custody payments, contractor payments and transfers have no
+ * entry number, so each one goes right after the last entry that was recorded before it.
+ */
+export function bySeq(rows: readonly BankMovement[]): BankMovement[] {
+  const time = (m: BankMovement) => Date.parse(m.created_at) || 0
+  const numbered = rows.filter((m) => m.seq !== null)
+  const place = (m: BankMovement) => {
+    if (m.seq !== null) return m.seq
+    const at = time(m)
+    return numbered.reduce((max, n) => (time(n) <= at && n.seq! > max ? n.seq! : max), 0)
+  }
+  return rows
+    .map((m) => ({ m, at: place(m) }))
+    .sort((a, b) => a.at - b.at || Number(a.m.seq === null) - Number(b.m.seq === null) || time(a.m) - time(b.m))
+    .map((r) => r.m)
+}
 
 /** Banks that stay off the dashboard card (the catch-all «أخرى»). */
 const HIDDEN_ON_DASHBOARD = ['أخرى']

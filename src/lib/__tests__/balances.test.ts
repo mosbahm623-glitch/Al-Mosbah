@@ -16,6 +16,7 @@ const move = (over: Partial<BankMovement>): BankMovement => ({
   project_id: 'p1',
   project_name: 'فيلا',
   contractor: null,
+  created_at: '2026-11-17T09:00:00Z',
   ...over,
 })
 

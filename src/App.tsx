@@ -67,7 +67,7 @@ function Content({ route }: { route: string }) {
   if (detail) return <ProjectDetail id={detail[1]} />
   if (route === 'banks') return <Banks />
   const bank = /^banks\/([0-9a-f-]{36})$/.exec(route)
-  if (bank) return <BankDetail id={bank[1]} />
+  if (bank) return <BankDetail key={bank[1]} id={bank[1]} />
   if (route === 'contractors') return <Contractors />
   const contractor = /^contractors\/([0-9a-f-]{36})$/.exec(route)
   if (contractor) return <ContractorDetail id={contractor[1]} />

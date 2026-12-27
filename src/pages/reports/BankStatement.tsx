@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import TableReport from '../../components/TableReport'
 import type { Cell } from '../../lib/core/tableTypes'
-import { fetchBankMovements, movementSign, type BankMovement } from '../../lib/banks/banks'
+import { fetchBankMovements, movementSign, movementText, type BankMovement } from '../../lib/banks/banks'
 import { money, periodText, todayISO } from '../../lib/core/format'
 import { runLedger } from '../../lib/reports/reportBuilders'
 import { useAsync } from '../../lib/core/useAsync'
@@ -55,8 +55,8 @@ export default function BankStatement({
       m.entry_date,
       m.seq,
       m.project_name,
-      m.category,
-      m.item,
+      movementText(m).category,
+      movementText(m).item,
       m.contractor,
       movementSign(m) > 0 ? m.amount : null,
       movementSign(m) < 0 ? m.amount : null,

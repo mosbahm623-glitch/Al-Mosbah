@@ -1,0 +1,1 @@
+import{t as e}from"./BankPicker-7mJAXxr_.js";import{n as t}from"./useAsync-FJB23W52.js";var n=t();function r({value:t,onChange:r,banks:i}){return(0,n.jsxs)(`div`,{className:`field`,children:[`البنك / الحساب`,(0,n.jsx)(e,{value:t,onChange:r,banks:i,placeholder:`اختار البنك`})]})}export{r as t};

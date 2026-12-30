@@ -1,52 +1,63 @@
 import { useState } from 'react'
 import type { BankChoice } from '../lib/core/lookups'
 import BankLogo from './BankLogo'
-import { useFloatingList } from './useFloatingList'
+import { suggest } from '../lib/core/suggest'
+import ShowAllButton from './ShowAllButton'
+import { selectAll, useFloatingList } from './useFloatingList'
 
 type Props = {
   value: string
   onChange: (name: string) => void
   banks: BankChoice[]
-  /** false: the name can only be picked from the list (an owner); true: a new bank name may also be typed */
-  allowNew: boolean
   placeholder: string
 }
 
-/** Bank field with a list that shows each bank's logo. */
-export default function BankPicker({ value, onChange, banks, allowNew, placeholder }: Props) {
+/** Bank field with a list that shows each bank's logo. Typing narrows the list; the bank itself is always picked from it. */
+export default function BankPicker({ value, onChange, banks, placeholder }: Props) {
   const [open, setOpen] = useState(false)
-  const { box, listProps } = useFloatingList(open, () => setOpen(false))
+  const [query, setQuery] = useState<string | null>(null)
+  const shut = () => {
+    setOpen(false)
+    setQuery(null)
+  }
+  const pick = (name: string) => {
+    onChange(name)
+    shut()
+  }
+  const { box, listProps } = useFloatingList(open, shut)
   const chosen = banks.find((b) => b.name === value)
-  const q = value.trim().toLowerCase()
-  const shown = allowNew && q && !chosen ? banks.filter((b) => b.name.toLowerCase().includes(q)) : banks
+  const text = query ?? value
+  const shown = suggest(banks, text, (b) => b.name, query === null)
 
   return (
-    <div className="bank-picker" ref={box} onBlur={() => setOpen(false)}>
+    <div className="bank-picker" ref={box} onBlur={shut}>
       <div className="bank-picker-box">
-        {chosen && <BankLogo logo={chosen.logo} name={chosen.name} />}
+        {chosen && query === null && <BankLogo logo={chosen.logo} name={chosen.name} />}
         <input
-          value={value}
-          readOnly={!allowNew}
+          value={text}
           placeholder={placeholder}
           onChange={(e) => {
-            onChange(e.target.value)
-            setOpen(true)
+            setQuery(e.target.value)
+            if (!e.target.value) onChange('')
+            setOpen(Boolean(e.target.value.trim()))
           }}
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
-          onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+          onFocus={(e) => selectAll(e.currentTarget)}
+          onKeyDown={(e) => e.key === 'Escape' && shut()}
           autoComplete="off"
+        />
+        <ShowAllButton
+          label="البنك"
+          onClick={() => {
+            setQuery(null)
+            setOpen(!open)
+          }}
         />
       </div>
       {open && (
         <ul {...listProps}>
-          {!allowNew && (
+          {!query && (
             <li>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => (onChange(''), setOpen(false))}
-              >
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick('')}>
                 <span className="muted">من غير اختيار</span>
               </button>
             </li>
@@ -58,7 +69,7 @@ export default function BankPicker({ value, onChange, banks, allowNew, placehold
                 role="option"
                 aria-selected={b.name === value}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => (onChange(b.name), setOpen(false))}
+                onClick={() => pick(b.name)}
               >
                 <BankLogo logo={b.logo} name={b.name} />
                 {b.name}

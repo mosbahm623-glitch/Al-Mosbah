@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useFloatingList } from './useFloatingList'
+import { suggest } from '../lib/core/suggest'
+import ShowAllButton from './ShowAllButton'
+import { selectAll, useFloatingList } from './useFloatingList'
 
 type Props = {
   label: string
@@ -18,7 +20,7 @@ type Props = {
   onCreate?: (name: string) => Promise<string | null>
 }
 
-/** A field you can type in to search the list, then pick from it. */
+/** A field you type in: the names with the same letters show up to pick from. The arrow shows the whole list. */
 export default function SearchSelect({
   label,
   value,
@@ -50,7 +52,8 @@ export default function SearchSelect({
     el.style.height = `${el.scrollHeight}px`
   }, [text, multiline])
   const q = (query ?? '').trim().toLowerCase()
-  const shown = q ? options.filter((o) => o.toLowerCase().includes(q)) : options
+  // typing leaves only what has the same letters; a field opened on its old value shows those first, then the rest
+  const shown = suggest(options, text, (o) => o, query === null)
   const exact = options.some((o) => o.toLowerCase() === q)
 
   function pick(v: string) {
@@ -100,10 +103,8 @@ export default function SearchSelect({
               onChange={(e) => {
                 setQuery(e.target.value)
                 if (freeText || !e.target.value) onChange(e.target.value)
-                setOpen(true)
+                setOpen(Boolean(e.target.value.trim()))
               }}
-              onFocus={() => setOpen(true)}
-              onClick={() => setOpen(true)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setOpen(false)
                 if (e.key === 'Enter') e.preventDefault()
@@ -119,15 +120,22 @@ export default function SearchSelect({
               onChange={(e) => {
                 setQuery(e.target.value)
                 if (freeText || !e.target.value) onChange(e.target.value)
-                setOpen(true)
+                setOpen(Boolean(e.target.value.trim()))
               }}
-              onFocus={() => setOpen(true)}
-              onClick={() => setOpen(true)}
+              onFocus={(e) => selectAll(e.currentTarget)}
               onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
             />
           )}
+          <ShowAllButton
+            label={label}
+            disabled={disabled}
+            onClick={() => {
+              setQuery(null)
+              setOpen(!open)
+            }}
+          />
         </div>
-        {open && (
+        {open && !(freeText && query && shown.length === 0) && (
           <ul {...listProps}>
             {shown.map((o) => (
               <li key={o}>

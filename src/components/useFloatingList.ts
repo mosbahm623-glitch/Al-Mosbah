@@ -6,6 +6,20 @@ const MAX = 300
 /** smaller than this is not worth opening into: the list takes it anyway and the form scrolls to it */
 const MIN = 130
 
+/** iPhones lay a bar (the ✓ and the arrows) over the page just above the keyboard, and don't count it. */
+const IOS_BAR = 60
+const isIphone = /iphone|ipad|ipod/i.test(navigator.userAgent)
+
+/** Marks the old value, so the first letter typed replaces it. Later: the tap itself puts the cursor back. */
+export function selectAll(el: HTMLInputElement) {
+  const old = el.value
+  if (!old) return
+  setTimeout(() => {
+    // typed already: marking now would make the next letter wipe it
+    if (document.activeElement === el && el.value === old) el.select()
+  }, 0)
+}
+
 /** The one list that is open now: opening another closes it. */
 let closeOpenOne: (() => void) | null = null
 
@@ -27,7 +41,9 @@ export function placeList(
 function visibleArea(box: HTMLElement) {
   const view = window.visualViewport
   const top = view?.offsetTop ?? 0
-  const bottom = top + (view?.height ?? window.innerHeight)
+  const height = view?.height ?? window.innerHeight
+  const keyboard = window.innerHeight - height > 120
+  const bottom = top + height - (isIphone && keyboard ? IOS_BAR : 0)
   const holder = box.closest('dialog')?.getBoundingClientRect()
   if (holder) return { top: Math.max(top, holder.top), bottom: Math.min(bottom, holder.bottom) }
   return { top: Math.max(top, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), bottom }
@@ -65,6 +81,11 @@ export function useFloatingList(open: boolean, close: () => void) {
     const onScroll = (e: Event) => {
       if (e.target !== list.current) place()
     }
+    // opened by its arrow, the field has no focus to lose: a press anywhere else closes it
+    const onPress = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) me()
+    }
+    document.addEventListener('pointerdown', onPress)
     // the phone keyboard slides in after the field was tapped
     window.visualViewport?.addEventListener('resize', place)
     window.addEventListener('resize', place)
@@ -74,6 +95,7 @@ export function useFloatingList(open: boolean, close: () => void) {
       window.visualViewport?.removeEventListener('resize', place)
       window.removeEventListener('resize', place)
       document.removeEventListener('scroll', onScroll, true)
+      document.removeEventListener('pointerdown', onPress)
     }
   }, [open, place])
 

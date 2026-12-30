@@ -14,7 +14,7 @@ export default function InstallmentBankField({
   return (
     <div className="field">
       البنك / الحساب
-      <BankPicker value={value} onChange={onChange} banks={banks} allowNew={false} placeholder="اختار البنك" />
+      <BankPicker value={value} onChange={onChange} banks={banks} placeholder="اختار البنك" />
     </div>
   )
 }

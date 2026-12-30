@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { BankChoice } from '../lib/core/lookups'
 import BankLogo from './BankLogo'
+import { useFloatingList } from './useFloatingList'
 
 type Props = {
   value: string
@@ -14,12 +15,13 @@ type Props = {
 /** Bank field with a list that shows each bank's logo. */
 export default function BankPicker({ value, onChange, banks, allowNew, placeholder }: Props) {
   const [open, setOpen] = useState(false)
+  const { box, listProps } = useFloatingList(open, () => setOpen(false))
   const chosen = banks.find((b) => b.name === value)
   const q = value.trim().toLowerCase()
   const shown = allowNew && q && !chosen ? banks.filter((b) => b.name.toLowerCase().includes(q)) : banks
 
   return (
-    <div className="bank-picker" onBlur={() => setOpen(false)}>
+    <div className="bank-picker" ref={box} onBlur={() => setOpen(false)}>
       <div className="bank-picker-box">
         {chosen && <BankLogo logo={chosen.logo} name={chosen.name} />}
         <input
@@ -37,7 +39,7 @@ export default function BankPicker({ value, onChange, banks, allowNew, placehold
         />
       </div>
       {open && (
-        <ul className="bank-picker-list" role="listbox">
+        <ul {...listProps}>
           {!allowNew && (
             <li>
               <button

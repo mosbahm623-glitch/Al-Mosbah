@@ -1,4 +1,5 @@
 import type { ProjectSummary } from '../lib/projects/projects'
+import DateInput from './DateInput'
 import SearchSelect from './SearchSelect'
 import Segmented from './Segmented'
 import { KINDS } from './entryDialogText'
@@ -70,7 +71,7 @@ export function EntryAmountFields({
         </label>
         <label className="field">
           التاريخ
-          <input type="date" value={date} onChange={(e) => onDate(e.target.value)} required />
+          <DateInput value={date} onChange={onDate} />
         </label>
       </div>
       <label className="field">

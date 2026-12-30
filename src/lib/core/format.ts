@@ -5,6 +5,22 @@ export const TYPE_LABEL = { finishing: 'تشطيب', furnishing: 'فرش' } as c
 export type ProjectType = keyof typeof TYPE_LABEL
 
 export const dateText = (iso: string) => iso.split('-').reverse().join('-')
+/** "2026-12-30" as "30/12/2026", for the date field. */
+export const dateSlashes = (iso: string) => iso.split('-').reverse().join('/')
+/** A typed dd/mm/yyyy (or ddmmyyyy) as YYYY-MM-DD; empty when it is not a real date. */
+export function parseDate(typed: string) {
+  const latin = typed.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(latin) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(latin)
+  if (!m) return ''
+  const [, d = '', mo = '', y = ''] = m
+  const iso = `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`
+  const real = new Date(`${iso}T00:00:00Z`)
+  // 31/02 rolls over to March: not a date
+  return Number(y) >= 1900 && !Number.isNaN(real.getTime()) && real.toISOString().startsWith(iso) ? iso : ''
+}
+/** The Cairo day of a moment in time ("2026-12-29T23:30:00Z" is 30-12-2026). */
+export const dayText = (iso: string) =>
+  dateText(new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))
 /** The time an entry was recorded, as Cairo clock time: "3:05 م". Empty when there is no time. */
 export const timeText = (iso?: string | null) => {
   if (!iso) return ''

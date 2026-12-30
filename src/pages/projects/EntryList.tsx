@@ -10,7 +10,7 @@ import { useAsync } from '../../lib/core/useAsync'
 import CategoryStrip from '../../components/CategoryStrip'
 import Pager from '../../components/Pager'
 import Segmented from '../../components/Segmented'
-import { dateShort, dateText, timeText } from '../../lib/core/format'
+import { dateShort, dateText, dayText, timeText } from '../../lib/core/format'
 import { amountTone } from '../../lib/entries/entryKind'
 import { AmountText, KindChip } from '../../components/EntryParts'
 import type { Entry } from '../../lib/entries/entryTypes'
@@ -163,7 +163,7 @@ export default function EntryList({ entries, canEdit, onEdit, onRestored }: Prop
                           {e.decider.full_name}
                           <span className="sm-hide">
                             {' '}
-                            · {dateText(e.decided_at)} {timeText(e.decided_at)}
+                            · {dayText(e.decided_at)} {timeText(e.decided_at)}
                           </span>
                           <span className="sm-only"> {timeText(e.decided_at)}</span>
                         </span>

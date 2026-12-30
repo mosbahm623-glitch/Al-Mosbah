@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { TYPE_LABEL, dateText, money, periodText, timeText, todayISO, todayText } from '../core/format'
+import {
+  TYPE_LABEL,
+  dateSlashes,
+  dateText,
+  dayText,
+  parseDate,
+  money,
+  periodText,
+  timeText,
+  todayISO,
+  todayText,
+} from '../core/format'
 
 describe('money', () => {
   it('uses latin digits with at most two decimals', () => {
@@ -51,5 +62,24 @@ describe('today helpers', () => {
 describe('TYPE_LABEL', () => {
   it('names both project types', () => {
     expect(TYPE_LABEL).toEqual({ finishing: 'تشطيب', furnishing: 'فرش' })
+  })
+})
+
+describe('the date field', () => {
+  it('shows and reads day/month/year', () => {
+    expect(dateSlashes('2026-12-30')).toBe('30/12/2026')
+    expect(['30/12/2026', '5/1/2026', '05-01-2026', '30122026', '٣٠/١٢/٢٠٢٦'].map(parseDate)).toEqual([
+      '2026-12-30',
+      '2026-01-05',
+      '2026-01-05',
+      '2026-12-30',
+      '2026-12-30',
+    ])
+  })
+  it('refuses what is not a real date', () => {
+    expect(['', '30/12', '30/12/26', '31/02/2026', '12/30/2026'].map(parseDate)).toEqual(['', '', '', '', ''])
+  })
+  it('takes the Cairo day of a moment', () => {
+    expect(dayText('2026-12-29T23:30:00+00:00')).toBe('30-12-2026')
   })
 })

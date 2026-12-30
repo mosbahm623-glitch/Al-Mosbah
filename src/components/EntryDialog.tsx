@@ -136,7 +136,7 @@ export default function EntryDialog({
   }
 
   /** quick entry: keep the project, kind and date for the next one */
-  function resetForNext(message: string) {
+  function resetForNext(message: string | null) {
     setFiles([])
     setNoInvoice(false)
     setDone(message)
@@ -199,7 +199,7 @@ export default function EntryDialog({
       setSavedId(r.id ?? null) // stay open so the photos can be added again
       return setFiles([])
     }
-    resetForNext(`اتسجّل القيد رقم ${r.seq ?? ''} ومستنّي موافقتك`)
+    resetForNext(null) // the message under the top bar says it was added
   }
 
   const form = (

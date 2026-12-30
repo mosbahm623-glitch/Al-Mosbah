@@ -22,6 +22,9 @@ export type Entry = {
   entered_by_name?: string | null
   /** pending entries (made by non-admins) are listed but not counted until an admin approves them */
   status: EntryStatus
+  /** who approved it and when (empty when the admin recorded it himself: it counts at once) */
+  decided_at?: string | null
+  decider?: { full_name: string | null } | null
   /** how many invoice photos are attached (embedded count) */
   invoices?: { count: number }[]
   /** why the entry was last edited (kept for good in the entry history) */
@@ -36,4 +39,4 @@ export type Entry = {
 }
 
 export const ENTRY_COLUMNS =
-  'id,seq,rev,kind,category,item,amount,entry_date,created_at,notes,advance_id,status,reject_reason,edit_reason,invoices:entry_attachments(count),contractor:contractors(name),bank:bank_accounts(name),entered_by_name,creator:profiles!entries_created_by_profile_fkey(full_name)'
+  'id,seq,rev,kind,category,item,amount,entry_date,created_at,notes,advance_id,status,decided_at,decider:profiles!entries_decided_by_fkey(full_name),reject_reason,edit_reason,invoices:entry_attachments(count),contractor:contractors(name),bank:bank_accounts(name),entered_by_name,creator:profiles!entries_created_by_profile_fkey(full_name)'

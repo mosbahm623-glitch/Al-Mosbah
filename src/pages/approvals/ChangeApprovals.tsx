@@ -6,6 +6,7 @@ import { dateText, money, timeText } from '../../lib/core/format'
 import { fetchBankNames, fetchContractorNames } from '../../lib/core/lookups'
 import { fetchSummaries } from '../../lib/projects/projects'
 import { useAsync } from '../../lib/core/useAsync'
+import { showToast } from '../../lib/core/toast'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
 
 type Props = { rows: ChangeRequest[]; onChanged: () => void }
@@ -38,7 +39,6 @@ export default function ChangeApprovals({ rows, onChanged }: Props) {
   const guard = useSubmitGuard()
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const projects = useAsync(fetchSummaries)
   const contractors = useAsync(fetchContractorNames)
   const banks = useAsync(fetchBankNames)
@@ -77,23 +77,22 @@ export default function ChangeApprovals({ rows, onChanged }: Props) {
   function act(id: string, approve: boolean, why?: string) {
     return guard(async () => {
       setBusy(true)
-      setError(null)
       const r = await decideChange(id, approve, why)
       setBusy(false)
       setRejecting(null)
       setReason('')
-      if (r.failed) setError('ما اتنفّذش، جرّب تاني')
-      else if (!r.done) setError('البيانات اتغيّرت بعد الطلب، فالطلب اتلغى وماتنفّذش حاجة')
+      if (r.failed) showToast('error', 'ما اتنفّذش، جرّب تاني')
+      else if (!r.done) showToast('error', 'البيانات اتغيّرت بعد الطلب، فالطلب اتلغى وماتنفّذش حاجة')
+      else if (approve) showToast('approved', 'تم اعتماد الطلب وتنفيذه')
       notifyApprovalsChanged()
       onChanged()
     })
   }
 
-  if (rows.length === 0 && !error) return null
+  if (rows.length === 0) return null
   return (
     <section aria-label="طلبات التعديل والمسح">
       <h2 className="section-title">طلبات تعديل ومسح ({rows.length})</h2>
-      {error && <p className="msg msg-error">{error}</p>}
       <div className="appr-list">
         {rows.map((r) => {
           const name = r.target === 'entry' ? `قيد ${r.old_data?.seq ?? ''}` : (r.advance?.holder_name ?? 'عهدة')

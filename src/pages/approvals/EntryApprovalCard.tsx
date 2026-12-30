@@ -1,4 +1,4 @@
-import { Check, Pencil, X } from 'lucide-react'
+import { CircleCheckBig, Check, Pencil, X } from 'lucide-react'
 import EntryHistory from '../../components/EntryHistory'
 import InvoiceField from '../../components/InvoiceField'
 import InvoiceLink from '../../components/InvoiceLink'
@@ -12,6 +12,8 @@ import { enteredByOf } from '../../lib/entries/enteredBy'
 type Props = {
   entry: PendingEntry
   picked: boolean
+  /** just approved: who did it and when, shown for a moment before the card leaves the list */
+  approvedBy?: string
   busy: boolean
   /** only entries still waiting can be rejected (a rejected one is edited or approved) */
   canReject: boolean
@@ -30,6 +32,7 @@ type Props = {
 export default function EntryApprovalCard({
   entry: e,
   picked,
+  approvedBy,
   busy,
   canReject,
   rejecting,
@@ -43,9 +46,15 @@ export default function EntryApprovalCard({
   onConfirmReject,
 }: Props) {
   return (
-    <article className={`appr-card${picked ? ' is-picked' : ''}`}>
+    <article className={`appr-card${picked ? ' is-picked' : ''}${approvedBy ? ' is-approved' : ''}`}>
       <label className="appr-pick">
-        <input type="checkbox" checked={picked} onChange={onToggle} aria-label={`تحديد القيد ${e.seq}`} />
+        <input
+          type="checkbox"
+          checked={picked}
+          disabled={Boolean(approvedBy)}
+          onChange={onToggle}
+          aria-label={`تحديد القيد ${e.seq}`}
+        />
       </label>
       <div className="appr-main">
         <div className="appr-tags">
@@ -108,32 +117,44 @@ export default function EntryApprovalCard({
           <AmountText entry={e} />
           <small>ج.م</small>
         </div>
-        <div className="appr-actions">
-          <button className="btn btn-icon" disabled={busy} onClick={onApprove} aria-label={`موافقة على القيد ${e.seq}`}>
-            <Check size={17} aria-hidden="true" />
-            موافقة
-          </button>
-          <button
-            className="btn btn-ghost btn-icon"
-            disabled={busy}
-            onClick={onEdit}
-            aria-label={`تعديل القيد ${e.seq}`}
-          >
-            <Pencil size={17} aria-hidden="true" />
-            تعديل
-          </button>
-          {canReject && (
+        {approvedBy ? (
+          <span className="appr-done">
+            <CircleCheckBig size={20} aria-hidden="true" />
+            معتمد · {approvedBy}
+          </span>
+        ) : (
+          <div className="appr-actions">
+            <button
+              className="btn btn-icon"
+              disabled={busy}
+              onClick={onApprove}
+              aria-label={`موافقة على القيد ${e.seq}`}
+            >
+              <Check size={17} aria-hidden="true" />
+              موافقة
+            </button>
             <button
               className="btn btn-ghost btn-icon"
               disabled={busy}
-              onClick={onStartReject}
-              aria-label={`رفض القيد ${e.seq}`}
+              onClick={onEdit}
+              aria-label={`تعديل القيد ${e.seq}`}
             >
-              <X size={17} aria-hidden="true" />
-              رفض
+              <Pencil size={17} aria-hidden="true" />
+              تعديل
             </button>
-          )}
-        </div>
+            {canReject && (
+              <button
+                className="btn btn-ghost btn-icon"
+                disabled={busy}
+                onClick={onStartReject}
+                aria-label={`رفض القيد ${e.seq}`}
+              >
+                <X size={17} aria-hidden="true" />
+                رفض
+              </button>
+            )}
+          </div>
+        )}
         {rejecting && (
           <form
             className="appr-reject"

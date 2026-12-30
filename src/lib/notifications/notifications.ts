@@ -18,6 +18,16 @@ export const fetchNotices = () =>
     .limit(100)
     .returns<Notice[]>()
 
+/** Unread «waiting for your approval» notices: the bell shows what is really waiting instead of these. */
+export async function countUnreadPending() {
+  const { count } = await supabase
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .is('read_at', null)
+    .eq('kind', 'pending_entry')
+  return count ?? 0
+}
+
 export async function countUnread() {
   const { count } = await supabase
     .from('notifications')

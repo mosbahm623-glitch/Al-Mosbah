@@ -81,7 +81,7 @@ describe('entries: writing', () => {
     await insertEntry(row, null, 'id-2')
     expect(callsOn(0)[0]).toEqual(['insert', [{ id: 'id-1', ...row, advance_id: 'adv1' }]])
     expect(callsOn(1)[0]).toEqual(['insert', [{ id: 'id-2', ...row, advance_id: null }]])
-    expect(callsOn(0)).toContainEqual(['select', ['id,seq']])
+    expect(callsOn(0)).toContainEqual(['select', ['id,seq,status']])
   })
   it('gives a new entry its own id when none is passed, so a retry can never double it', async () => {
     plan({})

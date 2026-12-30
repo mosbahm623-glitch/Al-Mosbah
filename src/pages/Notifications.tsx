@@ -18,6 +18,7 @@ import TestNoticeDialog from '../components/TestNoticeDialog'
 import PageHead from '../components/PageHead'
 import { clearAll, fetchNotices, markAllRead, markRead, type Notice } from '../lib/notifications/notifications'
 import { disablePush, enablePush, pushState, type PushState } from '../lib/notifications/push'
+import { countPending } from '../lib/approvals/approvals'
 import { notifyDataChanged } from '../lib/core/events'
 import { useAsync } from '../lib/core/useAsync'
 
@@ -67,6 +68,18 @@ function KindIcon({ kind }: { kind: Notice['kind'] }) {
   // the database can gain a new kind before this page knows it: show a plain bell instead of crashing the page
   const { icon: Icon, label } = KIND[kind] ?? { icon: BellRing, label: 'إشعار' }
   return <Icon size={18} aria-label={label} className={`notice-icon notice-${kind}`} />
+}
+
+/** Admin only: what the bell counts besides the notifications below. */
+function PendingLink() {
+  const load = useCallback(() => countPending().then((data) => ({ data, error: null })), [])
+  const { data } = useAsync<number>(load)
+  if (!data) return null
+  return (
+    <a className="msg notice-pending" href="#/approvals">
+      <CheckSquare size={18} aria-hidden="true" /> {data} في انتظار اعتمادك، افتح الموافقات
+    </a>
+  )
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
@@ -136,6 +149,8 @@ export default function Notifications() {
           </>
         }
       />
+
+      {isAdmin && <PendingLink />}
 
       <section className="panel notice-push">
         <InstallHint />

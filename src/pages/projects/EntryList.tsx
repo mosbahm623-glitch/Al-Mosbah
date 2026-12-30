@@ -17,6 +17,7 @@ import type { Entry } from '../../lib/entries/entryTypes'
 import { enteredByOf } from '../../lib/entries/enteredBy'
 import { usePages } from '../../lib/users/usePages'
 import { STATUS } from '../../lib/core/status'
+import { isFresh } from '../../lib/core/toast'
 
 const KINDS = [
   { value: 'all', label: 'الكل' },
@@ -119,7 +120,10 @@ export default function EntryList({ entries, canEdit, onEdit, onRestored }: Prop
               </thead>
               <tbody>
                 {pager.items.map((e) => (
-                  <tr key={e.id} className={e.status === STATUS.deleted ? 'row-deleted' : undefined}>
+                  <tr
+                    key={e.id}
+                    className={e.status === STATUS.deleted ? 'row-deleted' : isFresh(e.id) ? 'row-fresh' : undefined}
+                  >
                     <td className="strong num">#{e.seq}</td>
                     <td className="num muted">
                       <span className="sm-hide">{dateText(e.entry_date)}</span>
@@ -153,6 +157,17 @@ export default function EntryList({ entries, canEdit, onEdit, onRestored }: Prop
                       </span>
                       {e.notes && <span className="sub">{e.notes}</span>}
                       {enteredByOf(e) && <span className="sub">سجّله {enteredByOf(e)}</span>}
+                      {e.status === STATUS.approved && e.decided_at && e.decider?.full_name && (
+                        <span className="small tone-text-ok approved-by">
+                          ✓ <span className="sm-hide">اعتمده </span>
+                          {e.decider.full_name}
+                          <span className="sm-hide">
+                            {' '}
+                            · {dateText(e.decided_at)} {timeText(e.decided_at)}
+                          </span>
+                          <span className="sm-only"> {timeText(e.decided_at)}</span>
+                        </span>
+                      )}
                     </td>
                     <td className="muted sm-hide">{e.contractor?.name}</td>
                     <td className="muted sm-hide">{e.bank?.name}</td>

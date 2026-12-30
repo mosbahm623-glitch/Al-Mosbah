@@ -27,6 +27,7 @@ const EXPECTED = [
   'sign-in.css',
   'responsive-and-features.css',
   'look.css',
+  'toasts.css',
 ]
 
 describe('css import order', () => {

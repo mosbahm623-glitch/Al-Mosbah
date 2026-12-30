@@ -1,0 +1,117 @@
+/* ===== Short messages (added / approved / failed), and the marks they leave on rows and cards ===== */
+.toasts {
+  position: fixed;
+  top: calc(var(--header-h) + env(safe-area-inset-top) + 0.6rem);
+  inset-inline: 0.75rem;
+  z-index: 1001;
+  max-width: 28rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid currentcolor;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.22);
+  font-weight: 600;
+  pointer-events: auto;
+}
+.toast-added {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+.toast-approved {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.toast-error {
+  background: var(--err-bg);
+  color: var(--err);
+}
+.toast-icon {
+  flex-shrink: 0;
+}
+.toast-text {
+  flex: 1;
+}
+.toast-link {
+  display: block;
+  width: fit-content;
+  padding-block: 0.35rem;
+}
+.toast-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-inline-end: -0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.notice-pending {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.approved-by {
+  display: block;
+  font-weight: 500;
+  white-space: normal;
+}
+.appr-card.is-approved {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+.appr-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ok);
+  font-weight: 700;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+  }
+  @keyframes tick-pop {
+    from {
+      transform: scale(0.2);
+    }
+    70% {
+      transform: scale(1.25);
+    }
+  }
+  @keyframes row-fresh {
+    from,
+    40% {
+      background: var(--blue-bg);
+    }
+  }
+  .toast {
+    animation: toast-in 0.25s ease-out;
+  }
+  .toast-icon,
+  .appr-done svg {
+    animation: tick-pop 0.45s ease-out;
+  }
+  .row-fresh td {
+    animation: row-fresh 4s ease-out;
+  }
+}
+@media print {
+  .toasts {
+    display: none;
+  }
+}

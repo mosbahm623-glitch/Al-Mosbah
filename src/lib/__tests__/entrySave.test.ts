@@ -26,6 +26,7 @@ vi.mock('../net/connection', async (original) => ({
 
 import { saveEntry, type SaveInput } from '../offline/entrySave'
 import type { Entry } from '../entries/entryTypes'
+import { closeToast, toastSnapshot } from '../core/toast'
 
 const category = { id: 'c1', name: 'كهرباء', expense_items: [{ id: 'i1', name: 'أسلاك' }] }
 const base = (over: Partial<SaveInput> = {}): SaveInput =>
@@ -298,5 +299,28 @@ describe('saveEntry: custody and owner rules', () => {
   })
   it('leaves everyone else alone: no photo and no contractor is fine', async () => {
     expect((await saveEntry(base())).status).toBe('saved')
+  })
+})
+
+describe('saveEntry: the message after a save', () => {
+  const last = () => toastSnapshot().at(-1)
+  const clear = () => toastSnapshot().forEach((t) => closeToast(t.id))
+
+  it('says «waiting» for a pending entry and «approved» only when the server approved it', async () => {
+    m.insertEntry.mockResolvedValue({ data: [{ id: 'e1', seq: 7, status: 'pending' }], error: null })
+    await saveEntry(base())
+    expect(last()).toMatchObject({ tone: 'added', text: 'تم إضافة القيد رقم 7، في انتظار الاعتماد', seq: 7 })
+    m.insertEntry.mockResolvedValue({ data: [{ id: 'e2', seq: 8, status: 'approved' }], error: null })
+    await saveEntry(base())
+    expect(last()).toMatchObject({ tone: 'approved', text: 'تم إضافة القيد رقم 8 واعتماده' })
+    clear()
+  })
+  it('says nothing when the save failed or the entry is still on the device', async () => {
+    clear()
+    m.insertEntry.mockResolvedValue({ data: null, error: { message: 'no', code: '42501' } })
+    await saveEntry(base())
+    m.online = false
+    await saveEntry(base())
+    expect(toastSnapshot()).toEqual([])
   })
 })

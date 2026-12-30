@@ -6,9 +6,9 @@ const withBanks = (path: string) =>
     ? [{ id: 'a0000000-0000-4000-8000-000000000001', name: 'CIB', logo: null }]
     : undefined
 
-/** the bank is picked from the list, never typed */
+/** typing finds the bank; it is still picked from the list */
 async function pickBank(dialog: ReturnType<Page['getByRole']>, placeholder: string) {
-  await dialog.getByPlaceholder(placeholder).click()
+  await dialog.getByPlaceholder(placeholder).fill('CIB')
   await dialog.getByRole('option', { name: 'CIB' }).click()
 }
 

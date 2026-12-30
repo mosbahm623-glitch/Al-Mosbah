@@ -142,7 +142,7 @@ test('an entry made without internet is kept on the device and not sent', async 
   await dialog.waitFor()
   await dialog.getByRole('button', { name: 'وارد', exact: true }).click()
   await dialog.getByPlaceholder('مثلاً: دفعة عميل').fill('دفعة عميل')
-  await dialog.getByPlaceholder('اتودّع في أنهي بنك').click()
+  await dialog.getByPlaceholder('اتودّع في أنهي بنك').fill('CIB')
   await dialog.getByRole('option', { name: 'CIB' }).click()
   await dialog.getByLabel('المبلغ (ج.م)').fill('900')
   await page.context().setOffline(true)

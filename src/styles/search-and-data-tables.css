@@ -442,9 +442,32 @@
   align-items: center;
   gap: 0.5rem;
 }
+.bank-picker-box {
+  position: relative;
+}
 .bank-picker-box input {
   flex: 1;
   min-width: 0;
+}
+.bank-picker-box input,
+.field .bank-picker-box textarea {
+  padding-left: 2.5rem;
+}
+.bank-picker-all {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.bank-picker-all:disabled {
+  opacity: 0.4;
 }
 .bank-picker-list {
   /* floats over the form, so opening it never makes the form longer (useFloatingList keeps it inside the screen) */

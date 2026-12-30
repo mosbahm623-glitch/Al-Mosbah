@@ -81,6 +81,11 @@ export function useFloatingList(open: boolean, close: () => void) {
     const onScroll = (e: Event) => {
       if (e.target !== list.current) place()
     }
+    // opened by its arrow, the field has no focus to lose: a press anywhere else closes it
+    const onPress = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) me()
+    }
+    document.addEventListener('pointerdown', onPress)
     // the phone keyboard slides in after the field was tapped
     window.visualViewport?.addEventListener('resize', place)
     window.addEventListener('resize', place)
@@ -90,6 +95,7 @@ export function useFloatingList(open: boolean, close: () => void) {
       window.visualViewport?.removeEventListener('resize', place)
       window.removeEventListener('resize', place)
       document.removeEventListener('scroll', onScroll, true)
+      document.removeEventListener('pointerdown', onPress)
     }
   }, [open, place])
 

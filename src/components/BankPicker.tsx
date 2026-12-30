@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { BankChoice } from '../lib/core/lookups'
 import BankLogo from './BankLogo'
 import { suggest } from '../lib/core/suggest'
+import ShowAllButton from './ShowAllButton'
 import { selectAll, useFloatingList } from './useFloatingList'
 
 type Props = {
@@ -38,15 +39,18 @@ export default function BankPicker({ value, onChange, banks, placeholder }: Prop
           onChange={(e) => {
             setQuery(e.target.value)
             if (!e.target.value) onChange('')
-            setOpen(true)
+            setOpen(Boolean(e.target.value.trim()))
           }}
-          onFocus={(e) => {
-            setOpen(true)
-            selectAll(e.currentTarget)
-          }}
-          onClick={() => setOpen(true)}
+          onFocus={(e) => selectAll(e.currentTarget)}
           onKeyDown={(e) => e.key === 'Escape' && shut()}
           autoComplete="off"
+        />
+        <ShowAllButton
+          label="البنك"
+          onClick={() => {
+            setQuery(null)
+            setOpen(!open)
+          }}
         />
       </div>
       {open && (

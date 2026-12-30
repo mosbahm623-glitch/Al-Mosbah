@@ -222,7 +222,7 @@ export default function EntryDialog({
             categoryName={categoryName}
             categoryOptions={categoryOptions}
             onCategory={setCategoryName}
-            onCreateCategory={createCategory}
+            onCreateCategory={isAdmin ? createCategory : undefined}
             contractorName={contractorName}
             contractorOptions={contractorOptions}
             noContractor={noContractor}

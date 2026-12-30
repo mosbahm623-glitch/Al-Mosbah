@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useFloatingList } from './useFloatingList'
+import { suggest } from '../lib/core/suggest'
+import { selectAll, useFloatingList } from './useFloatingList'
 
 type Props = {
   label: string
@@ -50,7 +51,8 @@ export default function SearchSelect({
     el.style.height = `${el.scrollHeight}px`
   }, [text, multiline])
   const q = (query ?? '').trim().toLowerCase()
-  const shown = q ? options.filter((o) => o.toLowerCase().includes(q)) : options
+  // typing leaves only what has the same letters; a field opened on its old value shows those first, then the rest
+  const shown = suggest(options, text, (o) => o, query === null)
   const exact = options.some((o) => o.toLowerCase() === q)
 
   function pick(v: string) {
@@ -121,7 +123,10 @@ export default function SearchSelect({
                 if (freeText || !e.target.value) onChange(e.target.value)
                 setOpen(true)
               }}
-              onFocus={() => setOpen(true)}
+              onFocus={(e) => {
+                setOpen(true)
+                selectAll(e.currentTarget)
+              }}
               onClick={() => setOpen(true)}
               onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
             />

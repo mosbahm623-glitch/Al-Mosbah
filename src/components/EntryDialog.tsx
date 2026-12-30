@@ -242,7 +242,6 @@ export default function EntryDialog({
               value={bankName}
               onChange={setBankName}
               banks={isOwner ? ownerBanks : (banks.data ?? [])}
-              allowNew={false}
               placeholder={
                 isOwner
                   ? 'اختار البنك'

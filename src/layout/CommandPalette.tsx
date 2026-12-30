@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { NAV, visibleItems } from './nav'
+import { foldText } from '../lib/core/suggest'
 import { usePaletteData } from './usePaletteData'
 
 const GROUP_TITLE = {
@@ -16,16 +17,6 @@ const GROUP_TITLE = {
 type Row = { group: keyof typeof GROUP_TITLE; label: string; meta?: string; path: string }
 
 const PER_GROUP = 6
-
-/** Arabic search that ignores marks and spelling variants (أ إ آ ا · ة ه · ى ي) and Arabic digits. */
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
 
 /** Ctrl+K: type part of a name and jump straight to that page, project, custody, contractor or bank. */
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -42,8 +33,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   }, [])
 
   const rows = useMemo<Row[]>(() => {
-    const words = plain(q).split(/\s+/).filter(Boolean)
-    const hit = (label: string) => words.every((w) => plain(label).includes(w))
+    const words = foldText(q).split(/\s+/).filter(Boolean)
+    const hit = (label: string) => words.every((w) => foldText(label).includes(w))
     const pages: Row[] = NAV.flatMap((g) => visibleItems(g.items, auth))
       .filter((i) => hit(i.label))
       .map((i) => ({ group: 'pages', label: i.label, path: i.path }))

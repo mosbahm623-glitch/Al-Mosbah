@@ -24,7 +24,7 @@ for t in $TESTS; do
     grep -q ' FAIL' <<<"$out" && fail=1
     continue
   fi
-  rows=$(grep -E '^[a-z_0-9]+\|' <<<"$out" || true)
+  rows=$(grep -E '^[A-Za-z_0-9]+\|' <<<"$out" || true)
   if [ -z "$rows" ]; then echo "$out"; echo "no results from $f"; fail=1; continue; fi
   while IFS='|' read -r k got expected res; do
     verdict=ok

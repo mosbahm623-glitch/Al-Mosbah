@@ -6,7 +6,8 @@ type Props = {
   categoryName: string
   categoryOptions: string[]
   onCategory: (name: string) => void
-  onCreateCategory: (name: string) => Promise<string | null>
+  /** the admin only: everyone else picks from the existing ones */
+  onCreateCategory?: (name: string) => Promise<string | null>
   contractorName: string
   contractorOptions: string[]
   noContractor: boolean

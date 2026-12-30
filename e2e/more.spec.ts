@@ -161,3 +161,26 @@ test('the project report exports an Excel file', async ({ page }) => {
   const { readFileSync } = await import('node:fs')
   expect(readFileSync(file).subarray(0, 2).toString()).toBe('PK') // an .xlsx is a zip file
 })
+
+for (const who of ['admin', 'owner', 'user'] as const) {
+  test(`a new category can${who === 'admin' ? '' : 'not'} be added from the entry form by the ${who}`, async ({
+    page,
+  }) => {
+    await mockApi(page, {
+      owner: who === 'owner',
+      user: who === 'user' ? [{ module: 'projects', level: 'edit' }] : undefined,
+    })
+    await signIn(page)
+    await page.goto(`/#/projects/${P1}`)
+    await page.getByRole('button', { name: 'قيد جديد' }).click()
+    const dialog = page.getByRole('dialog')
+    const field = dialog.getByRole('textbox', { name: 'البند', exact: true })
+    await field.fill('بند مش موجود')
+    await expect(dialog.getByRole('listbox')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: /إضافة «بند مش موجود»/ })).toHaveCount(who === 'admin' ? 1 : 0)
+    // an existing one is still found and picked
+    await field.fill('عمال')
+    await dialog.getByRole('option', { name: 'عمالة' }).click()
+    await expect(field).toHaveValue('عمالة')
+  })
+}

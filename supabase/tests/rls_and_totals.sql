@@ -41,6 +41,9 @@ select pg_temp.chk('project_expenses', (select (x->>'expenses')::numeric from js
 select pg_temp.chk('dashboard_total_expenses_ge_420', ((public.dashboard_summary()->>'total_expenses')::numeric >= 420), true);
 select pg_temp.chk('advance1_spent', (select (x->>'spent')::numeric from jsonb_array_elements(public.advance_summaries()) x where x->>'id' = (select adv1::text from ids)), 120::numeric);
 
+insert into public.expense_categories(name) values ('__C_admin');
+select pg_temp.chk('admin_new_category', (select count(*) from public.expense_categories where name = '__C_admin'), 1::bigint);
+
 -- ===== P: projects editor =====
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 insert into public.entries(project_id, kind, category, item, amount, bank_id) select pid,'expense','سباكة','مواسير',80,(select id from public.bank_accounts where name = '__RB') from ids;
@@ -58,6 +61,15 @@ select pg_temp.chk('P_cannot_edit_approved', (select amount from public.entries 
 select pg_temp.chk('P_cannot_see_dashboard', public.dashboard_summary() is null, true);
 select pg_temp.chk('P_cannot_see_banks', jsonb_array_length(public.bank_summaries()), 0);
 select pg_temp.chk('P_sees_no_advances', (select count(*) from public.advances), 0::bigint);
+-- only the admin makes or renames a category; the names under it stay open to whoever records
+do $$ declare n bigint; begin
+  begin insert into public.expense_categories(name) values ('__C_P'); perform pg_temp.chk('P_new_category','ALLOWED'::text,'blocked'::text);
+  exception when insufficient_privilege then perform pg_temp.chk('P_new_category','blocked'::text,'blocked'::text); end;
+  update public.expense_categories set name = '__renamed' where name = '__C_admin'; get diagnostics n = row_count;
+  perform pg_temp.chk('P_rename_category', n, 0::bigint);
+end $$;
+insert into public.expense_items(name, category_id) select '__I', id from public.expense_categories where name = '__C_admin';
+select pg_temp.chk('P_new_item', (select count(*) from public.expense_items where name = '__I'), 1::bigint);
 
 -- ===== admin approves =====
 select set_config('request.jwt.claims', json_build_object('sub',(select admin from ids),'role','authenticated')::text, true);
@@ -80,6 +92,18 @@ do $$ begin
   exception when others then perform pg_temp.chk('H_add_installment','blocked'::text,'blocked'::text); end;
   begin insert into public.advances(holder_name) values ('__new'); perform pg_temp.chk('H_create_custody','ALLOWED'::text,'blocked'::text);
   exception when others then perform pg_temp.chk('H_create_custody','blocked'::text,'blocked'::text); end;
+end $$;
+
+-- ===== O: an owner may not make a category either =====
+select set_config('role','postgres',true);
+update public.profiles set role = 'owner' where id = '00000000-0000-0000-0000-00000000000a';
+select set_config('role','authenticated',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+do $$ declare n bigint; begin
+  begin insert into public.expense_categories(name) values ('__C_O'); perform pg_temp.chk('O_new_category','ALLOWED'::text,'blocked'::text);
+  exception when insufficient_privilege then perform pg_temp.chk('O_new_category','blocked'::text,'blocked'::text); end;
+  update public.expense_categories set name = '__renamed' where name = '__C_admin'; get diagnostics n = row_count;
+  perform pg_temp.chk('O_rename_category', n, 0::bigint);
 end $$;
 
 -- ===== N: no permissions, and anon =====

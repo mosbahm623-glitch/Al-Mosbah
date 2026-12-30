@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useFloatingList } from './useFloatingList'
 
 type Props = {
   label: string
@@ -34,6 +35,10 @@ export default function SearchSelect({
   const [query, setQuery] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const { box, listProps } = useFloatingList(open, () => {
+    setOpen(false)
+    setQuery(null)
+  })
   const area = useRef<HTMLTextAreaElement>(null)
 
   const text = query ?? value
@@ -75,6 +80,7 @@ export default function SearchSelect({
       )}
       <div
         className="bank-picker"
+        ref={box}
         onBlur={() => {
           setOpen(false)
           setQuery(null)
@@ -122,7 +128,7 @@ export default function SearchSelect({
           )}
         </div>
         {open && (
-          <ul className="bank-picker-list" role="listbox">
+          <ul {...listProps}>
             {shown.map((o) => (
               <li key={o}>
                 <button

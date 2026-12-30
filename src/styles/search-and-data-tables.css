@@ -447,14 +447,62 @@
   min-width: 0;
 }
 .bank-picker-list {
-  /* in the page flow, not floating: shows every bank without an inner scroll or being cut by the card */
-  margin: 4px 0 0;
+  /* floats over the form, so opening it never makes the form longer (useFloatingList keeps it inside the screen) */
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: min(45vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
   padding: 0.25rem;
   list-style: none;
   background: var(--surface, #fff);
   border: 1px solid var(--line, #ddd);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+}
+.bank-picker-list.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.date-input {
+  position: relative;
+  display: block;
+}
+.date-input > input:first-child {
+  text-align: right;
+  padding-left: 2.6rem;
+}
+.date-input svg {
+  position: absolute;
+  left: 0.8rem;
+  top: calc(50% - 9px);
+  color: var(--muted);
+  pointer-events: none;
+}
+/* the device's own calendar, invisible over the icon (over the whole field where there is no mouse) */
+.date-input .date-native {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2.6rem;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.date-input .date-native:focus-visible {
+  opacity: 0.35;
+}
+@media (hover: none) and (pointer: coarse) {
+  .date-input .date-native {
+    width: 100%;
+  }
 }
 .bank-picker-list button {
   display: flex;

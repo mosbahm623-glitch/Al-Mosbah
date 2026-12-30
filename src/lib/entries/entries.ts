@@ -44,7 +44,7 @@ export const insertEntry = (row: EntryInput, advanceId: string | null, id: strin
   supabase
     .from('entries')
     .insert({ id, ...row, advance_id: advanceId })
-    .select('id,seq')
+    .select('id,seq,status')
 
 /** Soft delete with a reason; false in `data` means the entry changed meanwhile. */
 export const deleteEntry = (id: string, rev: number, reason: string) =>

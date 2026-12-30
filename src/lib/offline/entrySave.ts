@@ -1,4 +1,6 @@
 import { offerWhatsapp } from '../core/whatsappOffer'
+import { STATUS } from '../core/status'
+import { markFresh, showToast } from '../core/toast'
 import { uploadInvoices } from '../entries/attachments'
 import { addExpenseItem, type Category } from '../entries/catalog'
 import { isNetworkError, isOnline } from '../net/connection'
@@ -163,8 +165,15 @@ export async function saveEntry(input: SaveInput): Promise<SaveOutcome> {
   }
   if (entry && res.data !== true) return fail('changed')
 
-  const created = entry ? undefined : (res.data as { id?: string; seq?: number }[] | null)?.[0]
+  const created = entry ? undefined : (res.data as { id?: string; seq?: number; status?: string }[] | null)?.[0]
   const failedPhotos = !entry && created?.id && input.files.length ? await uploadInvoices(created.id, input.files) : 0
-  if (created?.id) offerWhatsapp({ kind: 'entry', id: created.id })
+  if (created?.id) {
+    markFresh(created.id)
+    const added = `تم إضافة القيد رقم ${created.seq ?? ''}`
+    // what the admin records counts at once; everyone else's waits for him
+    if (created.status === STATUS.approved) showToast('approved', `${added} واعتماده`, created.seq)
+    else showToast('added', `${added}، في انتظار الاعتماد`, created.seq)
+    offerWhatsapp({ kind: 'entry', id: created.id })
+  }
   return { status: 'saved', id: created?.id, seq: created?.seq, failedPhotos }
 }

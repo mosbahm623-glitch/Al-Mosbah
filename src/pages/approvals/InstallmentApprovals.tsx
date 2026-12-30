@@ -5,6 +5,7 @@ import MoneyDialog from '../advances/MoneyDialog'
 import { decideInstallments, type PendingInstallment } from '../../lib/approvals/approvals'
 import { notifyApprovalsChanged } from '../../lib/core/events'
 import { dateText, money, timeText } from '../../lib/core/format'
+import { showToast } from '../../lib/core/toast'
 import { useSubmitGuard } from '../../lib/core/useSubmitGuard'
 import { STATUS, type DecisionStatus } from '../../lib/core/status'
 
@@ -16,7 +17,6 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
   const guard = useSubmitGuard()
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
   // the payment being edited before a decision
   const [editing, setEditing] = useState<PendingInstallment | null>(null)
 
@@ -26,13 +26,14 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
 
   async function actNow(item: PendingInstallment, status: DecisionStatus, why?: string) {
     setBusy(true)
-    setError(null)
     const r = await decideInstallments([{ id: item.id, status: item.status }], status, why)
     setBusy(false)
     setRejecting(null)
     setReason('')
-    if (r.failed) setError('ما اتنفّذش، جرّب تاني')
-    else if (r.skipped > 0) setError('الدفعة اتغيّرت من حد تاني، اتحدّثت القايمة، راجعها وبعدين وافق')
+    if (status === STATUS.approved && r.done > 0)
+      showToast('approved', `تم اعتماد دفعة العهدة: ${item.advance?.holder_name ?? ''} · ${money(item.amount)} ج.م`)
+    if (r.failed) showToast('error', 'ما اتنفّذش، جرّب تاني')
+    else if (r.skipped > 0) showToast('error', 'الدفعة اتغيّرت من حد تاني، اتحدّثت القايمة، راجعها وبعدين وافق')
     if (r.done > 0) notifyApprovalsChanged()
     onChanged()
   }
@@ -41,7 +42,6 @@ export default function InstallmentApprovals({ rows, onChanged }: Props) {
   return (
     <section aria-label="دفعات العهد">
       <h2 className="section-title">دفعات عهد ({rows.length})</h2>
-      {error && <p className="msg msg-error">{error}</p>}
       <div className="appr-list">
         {rows.map((p) => (
           <article className="appr-card" key={p.id}>

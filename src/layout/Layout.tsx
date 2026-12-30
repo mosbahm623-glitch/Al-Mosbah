@@ -11,6 +11,7 @@ import { startSync } from '../lib/offline/queue'
 import OfflineBar from './OfflineBar'
 import CommandPalette from './CommandPalette'
 import TabBar from './TabBar'
+import Toasts from './Toasts'
 import { clearTabs, useTabs } from './useTabs'
 import BackupReminder from '../components/BackupReminder'
 import { applyTheme, currentTheme, type Theme } from './theme'
@@ -31,7 +32,7 @@ function initialOpen(): boolean {
 export default function Layout({ children }: { children: ReactNode }) {
   const { profile, signOut, can, isAdmin, isStaff, isOwner } = useAuth()
   const pending = usePendingCount(isAdmin)
-  const unread = useUnread()
+  const unread = useUnread(pending, isAdmin)
   const route = useRoute()
   const [open, setOpen] = useState(initialOpen)
   const [theme, setTheme] = useState<Theme>(currentTheme)
@@ -155,7 +156,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           <a
             className="top-btn bell"
             href="#/notifications"
-            aria-label={unread > 0 ? `الإشعارات، ${unread} جديد` : 'الإشعارات'}
+            aria-label={
+              unread > 0 ? (isAdmin ? `الإشعارات، ${unread} محتاج انتباهك` : `الإشعارات، ${unread} جديد`) : 'الإشعارات'
+            }
           >
             <Bell size={20} />
             {unread > 0 && <span className="bell-badge">{unread > 99 ? '99+' : unread}</span>}
@@ -227,6 +230,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         {isAdmin && <WhatsappCards />}
         {children}
       </main>
+      <Toasts />
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
     </div>
   )
